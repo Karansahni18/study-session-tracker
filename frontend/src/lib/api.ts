@@ -137,3 +137,58 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+interface StreamHandlers {
+  /** The next piece of the reply. */
+  onText: (text: string) => void
+}
+
+/**
+ * POSTs to an endpoint that answers with server-sent events and feeds each piece of text to
+ * the handler. EventSource cannot be used here: it cannot POST or send the Authorization header.
+ * Resolves when the stream ends; rejects with ApiError if the server reports a problem.
+ */
+export async function streamApi(path: string, body: unknown, handlers: StreamHandlers, signal?: AbortSignal): Promise<void> {
+  const open = () =>
+    fetch(path, {
+      method: 'POST',
+      credentials: 'include',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream, application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(body),
+    })
+
+  let response = await open()
+  if (response.status === 401 && (await refreshSession())) response = await open()
+  if (!response.ok || !response.body) throw await parseError(response)
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+
+    // Events are separated by a blank line; keep any unfinished tail for the next chunk.
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      boundary = buffer.indexOf('\n\n')
+
+      const event = /^event: (.+)$/m.exec(block)?.[1]
+      const data = /^data: (.+)$/m.exec(block)?.[1]
+      if (!event || !data) continue
+
+      const payload = JSON.parse(data) as { text?: string; message?: string }
+      if (event === 'delta' && payload.text) handlers.onText(payload.text)
+      if (event === 'error') throw new ApiError(503, payload.message ?? 'The AI tutor ran into a problem.')
+    }
+  }
+}

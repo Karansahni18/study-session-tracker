@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BookOpenCheck, CheckCheck, Clock, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sun, Tags, X } from 'lucide-react'
+import { Bell, BookOpenCheck, CheckCheck, Clock, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { isAdmin, useAuth } from '../lib/auth'
 import { cx, timeAgo } from '../lib/format'
@@ -11,6 +11,7 @@ import { Button, toast } from './ui'
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'Tasks', icon: ListChecks },
+  { to: '/tutor', label: 'AI tutor', icon: Sparkles },
   { to: '/sessions', label: 'Sessions', icon: Clock },
   { to: '/subjects', label: 'Subjects', icon: Tags },
   { to: '/settings', label: 'Settings', icon: Settings },

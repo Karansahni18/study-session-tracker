@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react'
+import { StrictMode, Suspense, lazy, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -17,6 +17,9 @@ import { Sessions } from './pages/Sessions'
 import { Subjects } from './pages/Subjects'
 import { SettingsPage } from './pages/Settings'
 import { Admin } from './pages/admin/Admin'
+
+// The tutor brings in the Markdown and maths renderers, so it is only downloaded when opened.
+const Tutor = lazy(() => import('./pages/Tutor').then((module) => ({ default: module.Tutor })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,6 +84,7 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<Protected><AppShell /></Protected>}>
               <Route index element={<Dashboard />} />
               <Route path="tasks" element={<Tasks />} />
+              <Route path="tutor" element={<Suspense fallback={<Spinner />}><Tutor /></Suspense>} />
               <Route path="sessions" element={<Sessions />} />
               <Route path="subjects" element={<Subjects />} />
               <Route path="settings" element={<SettingsPage />} />

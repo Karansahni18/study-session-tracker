@@ -161,3 +161,53 @@ export interface AuditEntry {
   ipAddress: string | null
   createdAt: string
 }
+
+export interface AiStatus {
+  configured: boolean
+  model: string
+  dailyLimit: number
+  usedToday: number
+}
+
+export interface AiConversation {
+  id: number
+  title: string
+  topic: string | null
+  subjectId: number | null
+  subjectName: string | null
+  updatedAt: string
+}
+
+export interface AiMessage {
+  id: number
+  role: 'user' | 'assistant'
+  content: string
+  createdAt: string
+}
+
+export interface AiConversationDetail {
+  conversation: AiConversation
+  messages: AiMessage[]
+}
+
+export interface PracticeQuestion {
+  id: number
+  position: number
+  prompt: string
+  options: string[]
+  chosenIndex: number | null
+  correctIndex: number | null
+  explanation: string | null
+}
+
+export interface PracticeSet {
+  id: number
+  topic: string
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD'
+  subjectName: string | null
+  questionCount: number
+  correctCount: number | null
+  completed: boolean
+  createdAt: string
+  questions: PracticeQuestion[] | null
+}
