@@ -12,6 +12,8 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 - **AI tutor:** chat about any subject and topic with replies streamed as they are written (Markdown, maths and code rendered), and generated multiple-choice practice sets that are marked with an explanation per answer. Works with any OpenAI-compatible service; the default is Google Gemini's free tier. Each user has a daily allowance.
 - **Code Lab** (developer accounts): a built-in code editor with Python, Java, C++, JavaScript, C and Go, plus Python with NumPy for machine-learning problems. Code runs in a Judge0 sandbox, never on the app's own server, and is judged against hidden tests. Ships with 14 starter problems; admins can add more through the API. Codeforces problems can be browsed by topic and rating with your solved ones ticked, and the AI tutor can give a hint on the problem you are working on.
 - **Study music:** a music button in the top bar plays Spotify's focus playlists (or any Spotify link) in an embedded player, and keeps playing as you move around the app. Users who connect a Spotify Premium account get a full in-site player with their own playlists.
+- **Focus timer:** timed focus blocks with breaks (Pomodoro style). The timer keeps running across pages and survives a reload, and each finished block is logged as a study session.
+- **Study goals:** optional daily and weekly targets, with progress shown on the dashboard and the timer page.
 - **Dashboard:** minutes today and this week, study streak, a 14-day chart, a 12-week activity map, time per subject.
 - **Web app:** responsive, light and dark themes, onboarding (developer or non-developer).
 
@@ -111,7 +113,7 @@ Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
 | Area | Endpoints |
 |---|---|
 | Public | `POST /api/auth/register`, `login`, `refresh`, `logout`, `verify-email`, `forgot-password`, `reset-password`; `GET /api/auth/providers`; `GET /api/oauth2/authorization/{google\|github}` |
-| Account | `GET`, `PATCH /api/account/me`; `POST /api/account/email`, `password`, `resend-verification`, `logout-all`; `GET`, `PUT /api/account/notifications`; `GET /api/account/sessions`, `DELETE /api/account/sessions/{id}` |
+| Account | `GET`, `PATCH /api/account/me`; `PUT /api/account/goals`; `POST /api/account/email`, `password`, `resend-verification`, `logout-all`; `GET`, `PUT /api/account/notifications`; `GET /api/account/sessions`, `DELETE /api/account/sessions/{id}` |
 | Subjects | `GET`, `POST /api/subjects`; `PUT`, `DELETE /api/subjects/{id}` |
 | Sessions | `GET`, `POST /api/sessions`; `GET`, `PUT`, `DELETE /api/sessions/{id}` |
 | Tasks | `GET`, `POST /api/tasks`; `PUT`, `DELETE /api/tasks/{id}`; `POST`, `DELETE /api/tasks/{id}/done`; `PUT /api/tasks/order` |
@@ -169,4 +171,4 @@ Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Nev
 
 ## Planned
 
-A focus timer, study goals, and Docker and deployment setup.
+SMS and WhatsApp reminders, two-factor sign-in for admins, and Docker and deployment setup.
