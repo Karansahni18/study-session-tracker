@@ -5,6 +5,9 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 ## Features
 
 - **Accounts:** sign-up with email verification, sign-in by username or email, Google and GitHub sign-in, password reset by emailed link, a list of signed-in devices with "sign out everywhere".
+- **Two-factor sign-in:** optional authenticator-app codes (Google Authenticator, Authy and the like) with single-use recovery codes.
+- **Phone:** confirm a number with a texted code, then get reminders by SMS or WhatsApp and sign in with a phone code. Needs a Twilio account; switched off without one.
+- **Your data:** download everything you have stored as one JSON file, or delete your account for good.
 - **Roles:** `USER`, `ADMIN`, `SUPER_ADMIN`, each including the one before. Admins list and suspend users and read the audit log; the super admin also assigns the admin role and deletes accounts.
 - **Study data:** subjects (create, rename, delete) and study sessions (create, list with paging, update, delete).
 - **Checklist:** habits that untick themselves at the user's own midnight on chosen weekdays, and one-off tasks that stay done; streaks; drag to reorder.
@@ -104,6 +107,8 @@ Older accounts have a username and password but no email. They sign in as before
 - **Emailed links** (verification, password reset) are single-use, expire, and are stored hashed. The password-reset endpoint gives the same answer whether or not the address has an account.
 - **Social sign-in** links to an existing account only through an email address the provider has verified. If that account never confirmed the address itself, its password is discarded first.
 - **Authorisation** is checked twice for admin actions: by role on `/api/admin/**` and on the service methods, and by a policy that an account can only be managed by a strictly higher role. Super admin accounts cannot be changed through the API.
+- **Two-factor sign-in:** time-based codes (RFC 6238). The shared secret is stored encrypted, a code cannot be used twice, wrong codes count towards the account lockout, and recovery codes are stored hashed. It applies to password and phone sign-in; Google and GitHub sign-ins rely on the provider's own protection.
+- **Phone codes:** six digits, valid for ten minutes, dead after five wrong guesses, and at most three sent to a number per hour. Reminders go to a number only after its owner has confirmed it.
 - **Audit log:** sign-ins, failures, lockouts, password and email changes, role changes, suspensions and deletions.
 
 ## API overview
@@ -113,6 +118,8 @@ Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
 | Area | Endpoints |
 |---|---|
 | Public | `POST /api/auth/register`, `login`, `refresh`, `logout`, `verify-email`, `forgot-password`, `reset-password`; `GET /api/auth/providers`; `GET /api/oauth2/authorization/{google\|github}` |
+| Sign-in extras | `POST /api/auth/2fa`; `POST /api/auth/phone/request`, `phone/verify` |
+| Account security | `GET /api/account/2fa`; `POST /api/account/2fa/setup`, `enable`, `disable`; `POST /api/account/phone`, `phone/verify`; `GET /api/account/export`; `POST /api/account/delete` |
 | Account | `GET`, `PATCH /api/account/me`; `PUT /api/account/goals`; `POST /api/account/email`, `password`, `resend-verification`, `logout-all`; `GET`, `PUT /api/account/notifications`; `GET /api/account/sessions`, `DELETE /api/account/sessions/{id}` |
 | Subjects | `GET`, `POST /api/subjects`; `PUT`, `DELETE /api/subjects/{id}` |
 | Sessions | `GET`, `POST /api/sessions`; `GET`, `PUT`, `DELETE /api/sessions/{id}` |
@@ -147,6 +154,24 @@ frontend/src/
   pages/         one file per screen
 ```
 
+## Running it as one service
+
+For anything beyond local development, the API can serve the built web app itself, so there is one address and no separate dev server:
+
+```powershell
+docker compose up --build
+```
+
+Then open <http://localhost:8080>. The `Dockerfile` builds the web app, packages it inside the application jar and runs it as an unprivileged user; `docker-compose.yml` adds a MySQL container with a persistent volume. It reads the same `.env`, plus `DB_ROOT_PASSWORD`.
+
+Before real users rely on it, also set:
+
+- `FRONTEND_URL` to the public address, and `COOKIE_SECURE=true` once it is served over https.
+- `APP_ENCRYPTION_KEY` to a fixed value, so stored Spotify tokens and two-factor secrets do not depend on `JWT_SECRET`.
+- `SUPER_ADMIN_EMAIL` to a mailbox you control, and the `MAIL_*` values so verification and reset emails are delivered.
+
+`.github/workflows/ci.yml` runs the API tests and builds the web app on every push to `main` and on pull requests.
+
 ## Tests
 
 ```powershell
@@ -166,9 +191,9 @@ Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Nev
 ## Known limitations
 
 - Rate limits, the OAuth and Spotify sign-in state and cached Spotify access tokens are held in memory, which is correct for one server only.
-- SMS, WhatsApp and phone-number sign-in need a paid provider and are not connected.
+- SMS, WhatsApp and phone sign-in need a paid Twilio account and stay switched off without one.
 - The web app has no automated tests yet.
 
 ## Planned
 
-SMS and WhatsApp reminders, two-factor sign-in for admins, and Docker and deployment setup.
+An admin screen for Code Lab problems (they are managed through the API today), short-answer practice questions, a weak-topics view from practice results, and announcements from admins.
