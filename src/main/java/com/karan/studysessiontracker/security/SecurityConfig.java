@@ -147,7 +147,9 @@ public class SecurityConfig {
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                     .requestMatchers("/api/admin/**", "/actuator/**").hasRole("ADMIN")
-                    .anyRequest().authenticated())
+                    .requestMatchers("/api/**").authenticated()
+                    // Everything outside /api is the web app itself (its files and page addresses) and holds no data.
+                    .anyRequest().permitAll())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         // Google and GitHub sign-in, only for the providers that have credentials configured.
