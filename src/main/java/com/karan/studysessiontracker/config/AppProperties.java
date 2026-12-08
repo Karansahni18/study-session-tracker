@@ -12,7 +12,26 @@ public record AppProperties(
         @DefaultValue Mail mail,
         @DefaultValue OAuth oauth,
         @DefaultValue Ai ai,
-        @DefaultValue Judge judge) {
+        @DefaultValue Judge judge,
+        @DefaultValue Spotify spotify,
+        @DefaultValue("") String encryptionKey) {
+
+    /**
+     * @param redirectUri where Spotify sends the browser after the user approves. It must be listed, exactly,
+     *                    in the Spotify app's settings. Spotify does not accept "localhost"; for local use it
+     *                    has to be the loopback address 127.0.0.1.
+     */
+    public record Spotify(
+            @DefaultValue("") String clientId,
+            @DefaultValue("") String clientSecret,
+            @DefaultValue("http://127.0.0.1:8080/api/spotify/callback") String redirectUri,
+            @DefaultValue("https://accounts.spotify.com") String accountsUrl,
+            @DefaultValue("https://api.spotify.com") String apiUrl) {
+
+        public boolean isConfigured() {
+            return !clientId.isBlank() && !clientSecret.isBlank();
+        }
+    }
 
     /**
      * The Judge0 sandbox that runs Code Lab submissions. The ids are Judge0's own language numbers;

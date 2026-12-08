@@ -141,6 +141,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/api/auth/**", "/api/oauth2/**").permitAll()
+                    // Spotify sends the browser here after approval; the single-use "state" value identifies the user.
+                    .requestMatchers("/api/spotify/callback").permitAll()
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
