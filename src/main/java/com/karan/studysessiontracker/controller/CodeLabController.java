@@ -1,5 +1,6 @@
 package com.karan.studysessiontracker.controller;
 
+import com.karan.studysessiontracker.dto.CodeLabDtos.AdminProblem;
 import com.karan.studysessiontracker.dto.CodeLabDtos.CodeRequest;
 import com.karan.studysessiontracker.dto.CodeLabDtos.CodeforcesPage;
 import com.karan.studysessiontracker.dto.CodeLabDtos.HandleRequest;
@@ -93,6 +94,17 @@ public class CodeLabController {
     public ResponseEntity<MessageResponse> setHandle(@CurrentUser User user, @Valid @RequestBody HandleRequest request) {
         String handle = codeLabService.setCodeforcesHandle(user, request.handle());
         return ResponseEntity.ok(new MessageResponse(handle == null ? "Codeforces account unlinked" : "Linked to " + handle));
+    }
+
+    @GetMapping("/api/admin/problems")
+    public ResponseEntity<List<AdminProblem>> adminProblems() {
+        return ResponseEntity.ok(codeLabService.listForAdmin());
+    }
+
+    /** The full problem with every test, for the edit form. */
+    @GetMapping("/api/admin/problems/{id}")
+    public ResponseEntity<ProblemInput> adminProblem(@PathVariable Long id) {
+        return ResponseEntity.ok(codeLabService.getForEdit(id));
     }
 
     @PostMapping("/api/admin/problems")

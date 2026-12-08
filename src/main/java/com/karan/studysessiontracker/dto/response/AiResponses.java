@@ -22,9 +22,19 @@ public final class AiResponses {
     public record ConversationDetail(Conversation conversation, List<Message> messages) {
     }
 
-    /** correctIndex and explanation stay null until the set has been submitted. */
-    public record Question(Long id, int position, String prompt, List<String> options,
-                           Integer chosenIndex, Integer correctIndex, String explanation) {
+    /**
+     * Everything that reveals the answer (correctIndex, expectedAnswer, correct, feedback, explanation)
+     * stays null until the set has been submitted.
+     *
+     * @param type "MCQ" (pick one of the options) or "SHORT" (write an answer, marked by the AI)
+     */
+    public record Question(Long id, int position, String type, String prompt, List<String> options,
+                           Integer chosenIndex, String answerText, Integer correctIndex, String expectedAnswer,
+                           Boolean correct, String feedback, String explanation) {
+    }
+
+    /** How the user has done on one topic across their submitted practice sets. */
+    public record TopicResult(String topic, int sets, int questions, int correct, int accuracyPercent) {
     }
 
     /** @param questions null in the history list, filled in when a single set is returned */

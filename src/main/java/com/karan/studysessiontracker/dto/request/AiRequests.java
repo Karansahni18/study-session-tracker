@@ -33,10 +33,18 @@ public final class AiRequests {
             @NotBlank(message = "Difficulty is required")
             @Pattern(regexp = "EASY|MEDIUM|HARD", message = "Difficulty must be EASY, MEDIUM or HARD") String difficulty,
             @Min(value = 3, message = "Ask for at least 3 questions")
-            @Max(value = 10, message = "Ask for at most 10 questions") int count) {
+            @Max(value = 10, message = "Ask for at most 10 questions") int count,
+            @Pattern(regexp = "MCQ|SHORT|MIXED", message = "Format must be MCQ, SHORT or MIXED") String format) {
     }
 
-    /** One entry per question, in order: the index of the chosen option, or null if skipped. */
-    public record PracticeAnswers(@NotNull(message = "Answers are required") @Size(max = 10) List<Integer> answers) {
+    /**
+     * One entry per question, in order.
+     *
+     * @param answers for multiple-choice questions the index of the chosen option; null if skipped or not multiple-choice
+     * @param texts   for short-answer questions what the student wrote; may be left out when the set has none
+     */
+    public record PracticeAnswers(
+            @NotNull(message = "Answers are required") @Size(max = 10) List<Integer> answers,
+            @Size(max = 10) List<@Size(max = 2000, message = "An answer must not exceed 2000 characters") String> texts) {
     }
 }

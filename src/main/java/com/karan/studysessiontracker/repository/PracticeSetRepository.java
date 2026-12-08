@@ -14,4 +14,6 @@ public interface PracticeSetRepository extends JpaRepository<PracticeSet, Long> 
     List<PracticeSet> findTop30ByUserOrderByCreatedAtDescIdDesc(User user);
 
     long countByUserAndCreatedAtGreaterThanEqual(User user, Instant since);
+
+    List<PracticeSet> findTop200ByUserAndCompletedAtIsNotNullOrderByCompletedAtDesc(User user);
 }

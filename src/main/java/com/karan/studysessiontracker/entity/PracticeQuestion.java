@@ -26,6 +26,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 public class PracticeQuestion {
 
+    public static final String MCQ = "MCQ";
+    public static final String SHORT = "SHORT";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -57,4 +60,31 @@ public class PracticeQuestion {
     /** What the user picked; null until answered. */
     @Column(name = "chosen_index")
     private Integer chosenIndex;
+
+    /** MCQ (choose an option) or SHORT (write an answer). */
+    @Column(name = "question_type", nullable = false, length = 10)
+    private String questionType = MCQ;
+
+    /** Short-answer questions only: the model answer the student's answer is marked against. */
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "expected_answer")
+    private String expectedAnswer;
+
+    /** Short-answer questions only: what the student wrote. */
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column(name = "answer_text")
+    private String answerText;
+
+    /** Set when the set is submitted. */
+    @Column
+    private Boolean correct;
+
+    /** Short-answer questions only: one sentence from the marker. */
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    @Column
+    private String feedback;
+
+    public boolean isShortAnswer() {
+        return SHORT.equals(questionType);
+    }
 }

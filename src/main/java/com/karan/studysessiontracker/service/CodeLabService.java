@@ -1,5 +1,6 @@
 package com.karan.studysessiontracker.service;
 
+import com.karan.studysessiontracker.dto.CodeLabDtos.AdminProblem;
 import com.karan.studysessiontracker.dto.CodeLabDtos.CodeRequest;
 import com.karan.studysessiontracker.dto.CodeLabDtos.CodeforcesPage;
 import com.karan.studysessiontracker.dto.CodeLabDtos.CodeforcesProblem;
@@ -296,6 +297,30 @@ public class CodeLabService {
     }
 
     /* ---------- problem management (admins) ---------- */
+
+    /** Every problem, drafts included. Unlike the Code Lab itself this does not need a developer account. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<AdminProblem> listForAdmin() {
+        return problemRepository.findAllByOrderByIdAsc().stream()
+                .map(problem -> new AdminProblem(problem.getId(), problem.getSlug(), problem.getTitle(),
+                        problem.getDifficulty(), problem.getCategory(), problem.isPublished(),
+                        testCaseRepository.findByProblemOrderByPositionAsc(problem).size()))
+                .toList();
+    }
+
+    /** The whole problem, hidden tests included, in the same shape the create and update calls accept. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ProblemInput getForEdit(Long id) {
+        Problem problem = problemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Problem not found"));
+        return new ProblemInput(problem.getSlug(), problem.getTitle(), problem.getDifficulty(), problem.getCategory(),
+                problem.tagList(), problem.getStatement(), problem.isPublished(),
+                testCaseRepository.findByProblemOrderByPositionAsc(problem).stream()
+                        .map(test -> new TestCaseInput(test.getInput(), test.getExpectedOutput(), test.isSample()))
+                        .toList());
+    }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")

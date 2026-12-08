@@ -117,6 +117,12 @@ public class AiController {
         return ResponseEntity.ok(practiceService.history(user));
     }
 
+    /** Accuracy per topic over submitted sets, weakest first. */
+    @GetMapping("/practice/topics")
+    public ResponseEntity<List<AiResponses.TopicResult>> practiceTopics(@CurrentUser User user) {
+        return ResponseEntity.ok(practiceService.topicResults(user));
+    }
+
     @PostMapping("/practice")
     public ResponseEntity<AiResponses.PracticeSet> generatePractice(
             @CurrentUser User user, @Valid @RequestBody AiRequests.NewPracticeSet request) {
@@ -131,7 +137,7 @@ public class AiController {
     @PostMapping("/practice/{id}/submit")
     public ResponseEntity<AiResponses.PracticeSet> submitPractice(
             @CurrentUser User user, @PathVariable Long id, @Valid @RequestBody AiRequests.PracticeAnswers request) {
-        return ResponseEntity.ok(practiceService.submit(user, id, request.answers()));
+        return ResponseEntity.ok(practiceService.submit(user, id, request.answers(), request.texts()));
     }
 
     private void writeEvent(PrintWriter writer, String event, Map<String, String> data) {

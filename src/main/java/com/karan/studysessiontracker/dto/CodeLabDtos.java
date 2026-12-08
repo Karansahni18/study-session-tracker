@@ -65,6 +65,11 @@ public final class CodeLabDtos {
                                  List<String> tags, String status) {
     }
 
+    /** A problem as listed on the admin screen: drafts included, with how many tests it has. */
+    public record AdminProblem(Long id, String slug, String title, String difficulty, String category,
+                               boolean published, int testCount) {
+    }
+
     public record Sample(String input, String output) {
     }
 
