@@ -6,8 +6,7 @@ import com.karan.studysessiontracker.dto.response.StudySessionResponse;
 import com.karan.studysessiontracker.entity.StudySession;
 import com.karan.studysessiontracker.entity.Subject;
 import com.karan.studysessiontracker.entity.User;
-import com.karan.studysessiontracker.exception.ResourceNotFoundException;
-import com.karan.studysessiontracker.repository.UserRepository;
+import com.karan.studysessiontracker.security.CurrentUser;
 import com.karan.studysessiontracker.service.StudySessionService;
 import com.karan.studysessiontracker.service.SubjectService;
 import jakarta.validation.Valid;
@@ -15,8 +14,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,22 +22,17 @@ public class StudySessionController {
 
     private final StudySessionService studySessionService;
     private final SubjectService subjectService;
-    private final UserRepository userRepository;
 
     public StudySessionController(StudySessionService studySessionService,
-                                  SubjectService subjectService,
-                                  UserRepository userRepository) {
+                                  SubjectService subjectService) {
         this.studySessionService = studySessionService;
         this.subjectService = subjectService;
-        this.userRepository = userRepository;
     }
 
     @PostMapping
     public ResponseEntity<StudySessionResponse> createSession(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @CurrentUser User user,
             @Valid @RequestBody StudySessionRequest request) {
-
-        User user = getCurrentUser(userDetails);
         Subject subject = subjectService.getSubjectByIdForUser(request.getSubjectId(), user);
 
         StudySession session = new StudySession();
@@ -57,11 +49,9 @@ public class StudySessionController {
 
     @GetMapping
     public ResponseEntity<PagedResponse<StudySessionResponse>> getMySessions(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @CurrentUser User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-
-        User user = getCurrentUser(userDetails);
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50));
 
         Page<StudySession> sessions = studySessionService.getSessionsForUser(user, pageable);
@@ -78,17 +68,10 @@ public class StudySessionController {
 
     @GetMapping("/{id}")
     public ResponseEntity<StudySessionResponse> getSession(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @CurrentUser User user,
             @PathVariable Long id) {
-
-        User user = getCurrentUser(userDetails);
         StudySession session = studySessionService.getSessionByIdForUser(id, user);
         return ResponseEntity.ok(toResponse(session));
-    }
-
-    private User getCurrentUser(UserDetails userDetails) {
-        return userRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     private StudySessionResponse toResponse(StudySession s) {
@@ -98,16 +81,15 @@ public class StudySessionController {
                 s.getDurationMinutes(),
                 s.getSessionDate(),
                 s.getNotes(),
-                s.getSubject().getName());
+                s.getSubject().getName(),
+                s.getSubject().getId());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<StudySessionResponse> updateSession(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @CurrentUser User user,
             @PathVariable Long id,
             @Valid @RequestBody StudySessionRequest request) {
-
-        User user = getCurrentUser(userDetails);
         Subject subject = subjectService.getSubjectByIdForUser(request.getSubjectId(), user);
 
         StudySession updated = studySessionService.updateSession(id, user, subject, request);
@@ -116,10 +98,8 @@ public class StudySessionController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteSession(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @CurrentUser User user,
             @PathVariable Long id) {
-
-        User user = getCurrentUser(userDetails);
         studySessionService.deleteSession(id, user);
         return ResponseEntity.noContent().build();
     }

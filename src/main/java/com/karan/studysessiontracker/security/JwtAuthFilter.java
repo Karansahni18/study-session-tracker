@@ -1,5 +1,9 @@
 package com.karan.studysessiontracker.security;
 
+import com.karan.studysessiontracker.entity.AccountStatus;
+import com.karan.studysessiontracker.repository.UserRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,72 +11,66 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import io.jsonwebtoken.JwtException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.io.IOException;
+import java.util.Optional;
 
+/**
+ * Authenticates a request from its "Authorization: Bearer" access token.
+ * The user row is re-read on every request, so a suspension, a role change or
+ * "log out everywhere" takes effect on the very next call instead of when the token expires.
+ * Anything wrong with the token simply leaves the request unauthenticated.
+ */
 @Component
-public class JwtAuthFilter extends OncePerRequestFilter{
+public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService; 
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtUtil jwtUtil, UserDetailsService userDetailsService) {
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository) {
         this.jwtUtil = jwtUtil;
-        this.userDetailsService = userDetailsService;
+        this.userRepository = userRepository;
     }
 
     @Override
-protected void doFilterInternal(@NonNull HttpServletRequest request,
-                                @NonNull HttpServletResponse response,
-                                @NonNull FilterChain filterChain)
-        throws ServletException, IOException {
+    protected void doFilterInternal(@NonNull HttpServletRequest request,
+                                    @NonNull HttpServletResponse response,
+                                    @NonNull FilterChain filterChain)
+            throws ServletException, IOException {
 
-    String authHeader = request.getHeader("Authorization");
+        String authHeader = request.getHeader("Authorization");
 
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-        filterChain.doFilter(request, response);
-        return;
-    }
+        if (authHeader != null && authHeader.startsWith("Bearer ")
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-    String token = authHeader.substring(7);
-    String username;
-
-    try {
-        username = jwtUtil.extractUsername(token);
-    } catch (JwtException | IllegalArgumentException e) {
-        filterChain.doFilter(request, response);
-        return;
-    }
-
-    if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-        try {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            if (jwtUtil.validateToken(token, userDetails.getUsername())) {
+            resolvePrincipal(authHeader.substring(7)).ifPresent(principal -> {
                 UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
-
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
-
+                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+            });
+        }
+
+        filterChain.doFilter(request, response);
+    }
+
+    private Optional<AppUserPrincipal> resolvePrincipal(String token) {
+        try {
+            Claims claims = jwtUtil.parse(token);
+            Long userId = Long.valueOf(claims.getSubject());
+            Integer tokenVersion = claims.get(JwtUtil.CLAIM_TOKEN_VERSION, Integer.class);
+            if (tokenVersion == null) {
+                return Optional.empty();
             }
-        } catch (UsernameNotFoundException e) {
-            
+            return userRepository.findById(userId)
+                    .filter(user -> user.getTokenVersion() == tokenVersion)
+                    .filter(user -> user.getStatus() == AccountStatus.ACTIVE)
+                    .map(user -> new AppUserPrincipal(user, claims.get(JwtUtil.CLAIM_SESSION_ID, String.class)));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
         }
     }
-
-    filterChain.doFilter(request, response);
-}
-
-
-    
 }

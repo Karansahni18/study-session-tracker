@@ -18,5 +18,6 @@ public class StudySessionResponse {
     private LocalDate sessionDate;
     private String notes;
     private String subjectName;
+    private Long subjectId;
     
 }

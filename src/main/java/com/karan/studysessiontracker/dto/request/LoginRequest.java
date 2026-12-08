@@ -1,5 +1,6 @@
 package com.karan.studysessiontracker.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -11,7 +12,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class LoginRequest {
     
-    @NotBlank(message = "Username is required")
+    /** A username or an email address. */
+    @NotBlank(message = "Username or email is required")
+    @Size(max = 254, message = "Username or email is too long")
+    @JsonAlias({"identifier", "email"})
     private String username;
 
     @NotBlank(message = "Password is required")

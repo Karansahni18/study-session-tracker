@@ -11,7 +11,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AuthResponse {
     
+    /** Short-lived access token; send it as "Authorization: Bearer <token>". */
     private String token;
     private String username;
+    /** Seconds until the access token expires. */
+    private long expiresIn;
+    private UserResponse user;
     
 }

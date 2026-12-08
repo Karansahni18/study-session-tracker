@@ -1,6 +1,7 @@
 package com.karan.studysessiontracker.service;
 
 import com.karan.studysessiontracker.entity.StudySession;
+import com.karan.studysessiontracker.entity.Role;
 import com.karan.studysessiontracker.entity.User;
 import com.karan.studysessiontracker.exception.ResourceNotFoundException;
 import com.karan.studysessiontracker.exception.UnauthorizedAccessException;
@@ -36,8 +37,8 @@ class StudySessionServiceTest {
 
     @BeforeEach
     void setUp() {
-        owner = new User(1L, "karan", "hashed", "USER");
-        stranger = new User(2L, "tester2", "hashed", "USER");
+        owner = new User(1L, "karan", "hashed", Role.USER);
+        stranger = new User(2L, "tester2", "hashed", Role.USER);
 
         session = new StudySession();
         session.setId(10L);
