@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth'
 import { dateTimeLabel, minutesLabel } from '../lib/format'
 import type { AuthResponse, DeviceSession, NotificationPreferences, SpotifyStatus, User, UserType } from '../lib/types'
 import { PasswordInput } from './auth/PasswordInput'
+import { DataCard, PhoneCard, TwoFactorCard } from './SecuritySettings'
 
 function message(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Could not reach the server.'
@@ -433,7 +434,10 @@ export function SettingsPage() {
         <SpotifyCard />
         <EmailCard />
         <PasswordCard />
+        <TwoFactorCard />
+        <PhoneCard />
         <DevicesCard />
+        <DataCard />
       </div>
     </>
   )

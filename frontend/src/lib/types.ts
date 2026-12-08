@@ -18,19 +18,26 @@ export interface User {
   createdAt: string
   dailyGoalMinutes: number | null
   weeklyGoalMinutes: number | null
+  phone: string | null
+  phoneVerified: boolean
+  twoFactorEnabled: boolean
 }
 
+/** With two-factor sign-in on, the first answer has no token: only twoFactorRequired and a challenge. */
 export interface AuthResponse {
-  token: string
+  token: string | null
   username: string
   expiresIn: number
-  user: User
+  user: User | null
+  twoFactorRequired: boolean
+  challenge: string | null
 }
 
 export interface AuthProviders {
   google: boolean
   github: boolean
   emailDelivery: boolean
+  phone: boolean
 }
 
 export interface Subject {

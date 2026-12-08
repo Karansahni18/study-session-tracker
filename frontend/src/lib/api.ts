@@ -29,9 +29,11 @@ export function onSessionChange(listener: SessionListener): () => void {
 }
 
 export function acceptSession(response: AuthResponse): User {
+  if (!response.token || !response.user) throw new ApiError(401, 'Sign-in is not complete yet.')
+  const user = response.user
   accessToken = response.token
-  listeners.forEach((listener) => listener(response.user))
-  return response.user
+  listeners.forEach((listener) => listener(user))
+  return user
 }
 
 export function clearSession() {

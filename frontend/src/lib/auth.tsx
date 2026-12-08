@@ -7,12 +7,21 @@ interface AuthContextValue {
   /** 'loading' while the first silent sign-in is in progress. */
   status: 'loading' | 'signedIn' | 'signedOut'
   user: User | null
-  login: (identifier: string, password: string) => Promise<User>
+  /** Resolves to the user, or to a challenge when the account also needs a two-factor code. */
+  login: (identifier: string, password: string) => Promise<SignInStep>
+  completeTwoFactor: (challenge: string, code: string) => Promise<User>
+  loginWithPhone: (phone: string, code: string) => Promise<SignInStep>
   register: (input: { username: string; email: string; password: string; displayName?: string }) => Promise<User>
   logout: () => Promise<void>
   /** Replace the cached profile after it was changed. */
   setUser: (user: User) => void
   reload: () => Promise<User | null>
+}
+
+export type SignInStep = { user: User; challenge?: undefined } | { challenge: string; user?: undefined }
+
+function toStep(response: AuthResponse): SignInStep {
+  return response.twoFactorRequired && response.challenge ? { challenge: response.challenge } : { user: acceptSession(response) }
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -35,8 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (identifier: string, password: string) => {
-    const response = await api<AuthResponse>('/api/auth/login', { method: 'POST', body: { identifier, password } })
-    return acceptSession(response)
+    return toStep(await api<AuthResponse>('/api/auth/login', { method: 'POST', body: { identifier, password } }))
+  }, [])
+
+  const completeTwoFactor = useCallback(async (challenge: string, code: string) => {
+    return acceptSession(await api<AuthResponse>('/api/auth/2fa', { method: 'POST', body: { challenge, code } }))
+  }, [])
+
+  const loginWithPhone = useCallback(async (phone: string, code: string) => {
+    return toStep(await api<AuthResponse>('/api/auth/phone/verify', { method: 'POST', body: { phone, code } }))
   }, [])
 
   const register = useCallback<AuthContextValue['register']>(async (input) => {
@@ -60,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout, setUser: setUserState, reload }),
-    [status, user, login, register, logout, reload],
+    () => ({ status, user, login, completeTwoFactor, loginWithPhone, register, logout, setUser: setUserState, reload }),
+    [status, user, login, completeTwoFactor, loginWithPhone, register, logout, reload],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
