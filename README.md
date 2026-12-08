@@ -12,11 +12,13 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 - **Study data:** subjects (create, rename, delete) and study sessions (create, list with paging, update, delete).
 - **Checklist:** habits that untick themselves at the user's own midnight on chosen weekdays, and one-off tasks that stay done; streaks; drag to reorder.
 - **Reminders:** a task that passes its due time unticked triggers one reminder per channel per day, outside the user's quiet hours. Email and in-app work now; SMS and WhatsApp are built as channels but switched off.
-- **AI tutor:** chat about any subject and topic with replies streamed as they are written (Markdown, maths and code rendered), and generated multiple-choice practice sets that are marked with an explanation per answer. Works with any OpenAI-compatible service; the default is Google Gemini's free tier. Each user has a daily allowance.
-- **Code Lab** (developer accounts): a built-in code editor with Python, Java, C++, JavaScript, C and Go, plus Python with NumPy for machine-learning problems. Code runs in a Judge0 sandbox, never on the app's own server, and is judged against hidden tests. Ships with 14 starter problems; admins can add more through the API. Codeforces problems can be browsed by topic and rating with your solved ones ticked, and the AI tutor can give a hint on the problem you are working on.
+- **AI tutor:** chat about any subject and topic with replies streamed as they are written (Markdown, maths and code rendered), and generated practice sets (multiple choice, written answers marked by the AI against a model answer, or a mix) with an explanation per question. The dashboard lists the topics with the lowest practice scores. Works with any OpenAI-compatible service; the default is Google Gemini's free tier. Each user has a daily allowance.
+- **Code Lab** (developer accounts): a built-in code editor with Python, Java, C++, JavaScript, C and Go, plus Python with NumPy for machine-learning problems. Code runs in a Judge0 sandbox, never on the app's own server, and is judged against hidden tests. Ships with 14 starter problems; admins add and edit problems, with their sample and hidden tests, from the admin area. Codeforces problems can be browsed by topic and rating with your solved ones ticked, and the AI tutor can give a hint on the problem you are working on.
 - **Study music:** a music button in the top bar plays Spotify's focus playlists (or any Spotify link) in an embedded player, and keeps playing as you move around the app. Users who connect a Spotify Premium account get a full in-site player with their own playlists.
 - **Focus timer:** timed focus blocks with breaks (Pomodoro style). The timer keeps running across pages and survives a reload, and each finished block is logged as a study session.
 - **Study goals:** optional daily and weekly targets, with progress shown on the dashboard and the timer page.
+- **Announcements:** admins publish notices that appear on every user's dashboard until they expire or are removed.
+- **Command palette:** Ctrl+K (Cmd+K on a Mac) jumps to any page or starts a focus block.
 - **Dashboard:** minutes today and this week, study streak, a 14-day chart, a 12-week activity map, time per subject.
 - **Web app:** responsive, light and dark themes, onboarding (developer or non-developer).
 
@@ -124,12 +126,13 @@ Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
 | Subjects | `GET`, `POST /api/subjects`; `PUT`, `DELETE /api/subjects/{id}` |
 | Sessions | `GET`, `POST /api/sessions`; `GET`, `PUT`, `DELETE /api/sessions/{id}` |
 | Tasks | `GET`, `POST /api/tasks`; `PUT`, `DELETE /api/tasks/{id}`; `POST`, `DELETE /api/tasks/{id}/done`; `PUT /api/tasks/order` |
-| AI tutor | `GET /api/ai/status`; `GET`, `POST /api/ai/conversations`; `GET`, `DELETE /api/ai/conversations/{id}`; `POST /api/ai/conversations/{id}/messages` (server-sent events); `GET`, `POST /api/ai/practice`; `GET /api/ai/practice/{id}`; `POST /api/ai/practice/{id}/submit` |
+| AI tutor | `GET /api/ai/status`; `GET`, `POST /api/ai/conversations`; `GET`, `DELETE /api/ai/conversations/{id}`; `POST /api/ai/conversations/{id}/messages` (server-sent events); `GET`, `POST /api/ai/practice`; `GET /api/ai/practice/topics`; `GET /api/ai/practice/{id}`; `POST /api/ai/practice/{id}/submit` |
 | Code Lab | `GET /api/code/problems`, `progress`; `GET /api/code/problems/{slug}`; `POST /api/code/run`; `POST /api/code/problems/{slug}/run`, `submit`; `GET /api/code/problems/{slug}/submissions`; `GET /api/code/codeforces/problems`; `PUT /api/code/codeforces/handle` |
 | Spotify | `GET /api/spotify/status`, `connect`, `token`; `DELETE /api/spotify`; `GET /api/spotify/callback` (public, where Spotify redirects) |
 | Dashboard | `GET /api/stats/summary`; `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
 | Admin | `GET /api/admin/stats`, `users`, `audit`; `PATCH /api/admin/users/{id}/status`; `POST /api/admin/users/{id}/logout` |
-| Admin (problems) | `POST /api/admin/problems`; `PUT`, `DELETE /api/admin/problems/{id}` |
+| Admin (problems) | `GET`, `POST /api/admin/problems`; `GET`, `PUT`, `DELETE /api/admin/problems/{id}` |
+| Announcements | `GET /api/announcements`; `GET`, `POST /api/admin/announcements`; `DELETE /api/admin/announcements/{id}` |
 | Super admin | `PATCH /api/admin/users/{id}/role`; `DELETE /api/admin/users/{id}` |
 
 Errors use `{ "status", "message", "timestamp" }`. Validation failures return a map of field name to message.
@@ -194,6 +197,6 @@ Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Nev
 - SMS, WhatsApp and phone sign-in need a paid Twilio account and stay switched off without one.
 - The web app has no automated tests yet.
 
-## Planned
+## Not done
 
-An admin screen for Code Lab problems (they are managed through the API today), short-answer practice questions, a weak-topics view from practice results, and announcements from admins.
+The app is packaged for Docker but not deployed anywhere: hosting, a domain and https are still to be chosen and set up.
