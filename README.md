@@ -9,6 +9,7 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 - **Study data:** subjects (create, rename, delete) and study sessions (create, list with paging, update, delete).
 - **Checklist:** habits that untick themselves at the user's own midnight on chosen weekdays, and one-off tasks that stay done; streaks; drag to reorder.
 - **Reminders:** a task that passes its due time unticked triggers one reminder per channel per day, outside the user's quiet hours. Email and in-app work now; SMS and WhatsApp are built as channels but switched off.
+- **AI tutor:** chat about any subject and topic with replies streamed as they are written (Markdown, maths and code rendered), and generated multiple-choice practice sets that are marked with an explanation per answer. Works with any OpenAI-compatible service; the default is Google Gemini's free tier. Each user has a daily allowance.
 - **Dashboard:** minutes today and this week, study streak, a 14-day chart, a 12-week activity map, time per subject.
 - **Web app:** responsive, light and dark themes, onboarding (developer or non-developer).
 
@@ -61,6 +62,10 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 
 Sign up (or add an email in Settings) with the address in `SUPER_ADMIN_EMAIL` and confirm it. The role is granted the moment the email is confirmed, and checked again at every start. While no mail server is configured, the confirmation link is printed in the API's log: look for `[mail not configured]`.
 
+### Switching on the AI tutor
+
+Create a free key at <https://aistudio.google.com/apikey>, put it in `.env` as `AI_API_KEY`, and restart the API. Without a key the tutor page explains that it is not configured. To use another provider (Groq, OpenRouter, a local Ollama), set `AI_BASE_URL` and `AI_MODEL` as shown in `.env.example`. The key stays on the server; the browser never sees it. Free tiers are rate limited, and a provider may use free-tier prompts to improve its models, so check its terms before sending anything private.
+
 ### Accounts from before this version
 
 Older accounts have a username and password but no email. They sign in as before, their password hash is upgraded to Argon2id on that sign-in, and the app asks them to add an email address.
@@ -88,6 +93,7 @@ Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
 | Subjects | `GET`, `POST /api/subjects`; `PUT`, `DELETE /api/subjects/{id}` |
 | Sessions | `GET`, `POST /api/sessions`; `GET`, `PUT`, `DELETE /api/sessions/{id}` |
 | Tasks | `GET`, `POST /api/tasks`; `PUT`, `DELETE /api/tasks/{id}`; `POST`, `DELETE /api/tasks/{id}/done`; `PUT /api/tasks/order` |
+| AI tutor | `GET /api/ai/status`; `GET`, `POST /api/ai/conversations`; `GET`, `DELETE /api/ai/conversations/{id}`; `POST /api/ai/conversations/{id}/messages` (server-sent events); `GET`, `POST /api/ai/practice`; `GET /api/ai/practice/{id}`; `POST /api/ai/practice/{id}/submit` |
 | Dashboard | `GET /api/stats/summary`; `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
 | Admin | `GET /api/admin/stats`, `users`, `audit`; `PATCH /api/admin/users/{id}/status`; `POST /api/admin/users/{id}/logout` |
 | Super admin | `PATCH /api/admin/users/{id}/role`; `DELETE /api/admin/users/{id}` |
@@ -106,6 +112,7 @@ src/main/java/com/karan/studysessiontracker/
   repository/    Spring Data repositories
   security/      filter chain, JWT, refresh cookie, rate limiting, role policy, oauth/
   service/       business logic; notification/ holds the reminder channels
+  integration/   clients for outside services (ai/)
 src/main/resources/db/migration/   Flyway SQL migrations
 frontend/src/
   lib/           API client, auth state, types
@@ -119,7 +126,7 @@ frontend/src/
 .\mvnw.cmd test
 ```
 
-Runs on an in-memory H2 database: no MySQL and no environment variables are needed. The suite covers the services, the sign-in flows over HTTP (rotation, reuse detection, lockout, hash upgrade), the role rules for user, admin and super admin, social sign-in account linking, and the task reset and reminder rules with a controlled clock.
+Runs on an in-memory H2 database: no MySQL and no environment variables are needed. The suite covers the services, the sign-in flows over HTTP (rotation, reuse detection, lockout, hash upgrade), the role rules for user, admin and super admin, social sign-in account linking, the task reset and reminder rules with a controlled clock, and the AI tutor with a scripted model (plus the real HTTP client against a local stub server).
 
 Flyway migrations are MySQL-specific, so the tests build their schema from the entities; the migrations themselves are exercised by starting the API against MySQL.
 
@@ -137,4 +144,4 @@ Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Nev
 
 ## Planned
 
-An AI tutor per subject and topic, a built-in code editor with judged problems for developers, Spotify playback, a focus timer, and Docker and deployment setup.
+A built-in code editor with judged problems for developers, Spotify playback, a focus timer, and Docker and deployment setup.
