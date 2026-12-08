@@ -201,14 +201,58 @@ export interface AiConversationDetail {
   messages: AiMessage[]
 }
 
+/** Everything that reveals the answer is null until the set has been submitted. */
 export interface PracticeQuestion {
   id: number
   position: number
+  type: 'MCQ' | 'SHORT'
   prompt: string
   options: string[]
   chosenIndex: number | null
+  answerText: string | null
   correctIndex: number | null
+  expectedAnswer: string | null
+  correct: boolean | null
+  feedback: string | null
   explanation: string | null
+}
+
+export interface TopicResult {
+  topic: string
+  sets: number
+  questions: number
+  correct: number
+  accuracyPercent: number
+}
+
+export interface Announcement {
+  id: number
+  title: string
+  body: string
+  authorName: string | null
+  createdAt: string
+  expiresAt: string | null
+}
+
+export interface AdminProblem {
+  id: number
+  slug: string
+  title: string
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD'
+  category: 'DSA' | 'ML'
+  published: boolean
+  testCount: number
+}
+
+export interface ProblemInput {
+  slug: string
+  title: string
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD'
+  category: 'DSA' | 'ML'
+  tags: string[]
+  statement: string
+  published: boolean
+  tests: { input: string; output: string; sample: boolean }[]
 }
 
 export interface PracticeSet {

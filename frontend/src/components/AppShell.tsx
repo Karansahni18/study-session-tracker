@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BookOpenCheck, CheckCheck, Clock, Code2, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, Timer, X } from 'lucide-react'
+import { Bell, BookOpenCheck, CheckCheck, Clock, Code2, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Search, Settings, Shield, Sparkles, Sun, Tags, Timer, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { isAdmin, useAuth } from '../lib/auth'
 import { cx, timeAgo } from '../lib/format'
 import type { NotificationList } from '../lib/types'
 import { clock, useFocus } from '../lib/focus'
+import { CommandPalette } from './CommandPalette'
 import { MusicPlayer } from './MusicPlayer'
 import { Button, toast } from './ui'
 
@@ -251,6 +252,14 @@ export function AppShell() {
           <button type="button" onClick={() => setMenuOpen((current) => !current)} aria-label="Menu" className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 lg:hidden">
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
+            className="hidden h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm text-muted hover:bg-surface-2 sm:flex"
+          >
+            <Search className="size-4" /> Go to…
+            <kbd className="rounded border border-border px-1.5 text-[10px]">Ctrl K</kbd>
+          </button>
           <div className="ml-auto flex items-center gap-1">
             <button type="button" onClick={toggleTheme} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text">
               {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
@@ -260,6 +269,7 @@ export function AppShell() {
             <NotificationBell />
           </div>
         </header>
+        <CommandPalette />
         <EmailBanner />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8">
           <Outlet />

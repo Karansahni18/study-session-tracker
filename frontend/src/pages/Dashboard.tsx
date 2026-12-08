@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarCheck, Check, Clock, Flame, ListChecks, Sigma } from 'lucide-react'
+import { CalendarCheck, Check, Clock, Flame, ListChecks, Megaphone, Sigma, X } from 'lucide-react'
 import { PageHeader } from '../components/AppShell'
 import { Badge, Card, CardTitle, EmptyState, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { cx, dateLabel, minutesLabel, timeLabel } from '../lib/format'
-import type { Stats, Task } from '../lib/types'
+import type { Announcement, Stats, Task, TopicResult } from '../lib/types'
 
 /** @param goal when set, a meter under the figure shows how much of the target (in minutes) is done */
 function StatTile({ icon: Icon, label, value, note, done, goal }: { icon: typeof Clock; label: string; value: string; note?: string; done?: number; goal?: number | null }) {
@@ -220,6 +220,73 @@ function TodayTasks() {
   )
 }
 
+/** Notices from the admins. Dismissing one hides it on this device only. */
+function Announcements() {
+  const { data } = useQuery({ queryKey: ['announcements'], queryFn: () => api<Announcement[]>('/api/announcements'), staleTime: 5 * 60_000 })
+  const [dismissed, setDismissed] = useState<number[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('dismissed-announcements') ?? '[]') as number[]
+    } catch {
+      return []
+    }
+  })
+
+  const shown = (data ?? []).filter((item) => !dismissed.includes(item.id))
+  if (shown.length === 0) return null
+
+  function dismiss(id: number) {
+    const next = [...dismissed, id].slice(-50)
+    setDismissed(next)
+    localStorage.setItem('dismissed-announcements', JSON.stringify(next))
+  }
+
+  return (
+    <div className="space-y-3">
+      {shown.map((item) => (
+        <div key={item.id} className="flex gap-3 rounded-2xl border border-primary/30 bg-primary-soft p-4">
+          <Megaphone className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{item.title}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm">{item.body}</p>
+            <p className="mt-1 text-xs text-muted">{item.authorName ? `${item.authorName} · ` : ''}{dateLabel(item.createdAt)}</p>
+          </div>
+          <button type="button" aria-label={`Dismiss "${item.title}"`} onClick={() => dismiss(item.id)} className="h-fit rounded-md p-1 text-muted hover:text-text">
+            <X className="size-4" />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Practice topics with the lowest scores, from sets the user has submitted. */
+function TopicsToRevisit() {
+  const { data } = useQuery({ queryKey: ['practice-topics'], queryFn: () => api<TopicResult[]>('/api/ai/practice/topics') })
+  if (!data || data.length === 0) return null
+
+  return (
+    <Card>
+      <CardTitle action={<Link to="/tutor" className="text-sm font-medium text-primary hover:underline">Practise</Link>}>Topics to revisit</CardTitle>
+      <ul className="space-y-3">
+        {data.slice(0, 5).map((topic) => (
+          <li key={topic.topic}>
+            <div className="mb-1 flex justify-between gap-3 text-sm">
+              <span className="truncate">{topic.topic}</span>
+              <span className="shrink-0 tabular-nums text-muted">
+                {topic.correct} of {topic.questions} right · {topic.accuracyPercent}%
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-surface-2" role="progressbar" aria-label={`${topic.topic} accuracy`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={topic.accuracyPercent}>
+              <div className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(2, topic.accuracyPercent)}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">Lowest practice scores first, from the sets you have submitted.</p>
+    </Card>
+  )
+}
+
 export function Dashboard() {
   const { user } = useAuth()
   const { data: stats, isLoading } = useQuery({ queryKey: ['stats'], queryFn: () => api<Stats>('/api/stats/summary') })
@@ -234,6 +301,7 @@ export function Dashboard() {
         <Spinner />
       ) : (
         <div className="space-y-5">
+          <Announcements />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatTile icon={Clock} label="Today" value={minutesLabel(stats.minutesToday)} done={stats.minutesToday} goal={stats.dailyGoalMinutes} />
             <StatTile icon={CalendarCheck} label="This week" value={minutesLabel(stats.minutesThisWeek)} note="Since Monday" done={stats.minutesThisWeek} goal={stats.weeklyGoalMinutes} />
@@ -254,6 +322,7 @@ export function Dashboard() {
               <CardTitle>Activity, last 12 weeks</CardTitle>
               <Heatmap days={stats.daily} />
             </Card>
+            <TopicsToRevisit />
             <Card>
               <CardTitle>Time by subject, last 30 days</CardTitle>
               {stats.bySubject.length ? (

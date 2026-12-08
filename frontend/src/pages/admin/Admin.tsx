@@ -7,6 +7,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { cx, dateLabel, dateTimeLabel } from '../../lib/format'
 import type { AdminStats, AdminUser, AuditEntry, Paged, Role } from '../../lib/types'
+import { AnnouncementsTab, ProblemsTab } from './AdminExtras'
 
 const ROLE_TONE: Record<Role, 'neutral' | 'primary' | 'success'> = { USER: 'neutral', ADMIN: 'primary', SUPER_ADMIN: 'success' }
 
@@ -212,7 +213,7 @@ function AuditTab() {
 }
 
 export function Admin() {
-  const [tab, setTab] = useState<'users' | 'audit'>('users')
+  const [tab, setTab] = useState<'users' | 'audit' | 'announcements' | 'problems'>('users')
   const { data: stats } = useQuery({ queryKey: ['admin-stats'], queryFn: () => api<AdminStats>('/api/admin/stats') })
 
   const tiles = stats
@@ -240,7 +241,7 @@ export function Admin() {
       </div>
 
       <div className="mb-4 inline-flex rounded-xl border border-border bg-surface p-1" role="tablist">
-        {(['users', 'audit'] as const).map((id) => (
+        {(['users', 'announcements', 'problems', 'audit'] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -249,12 +250,12 @@ export function Admin() {
             onClick={() => setTab(id)}
             className={cx('rounded-lg px-4 py-1.5 text-sm font-medium transition-colors', tab === id ? 'bg-primary-soft text-primary' : 'text-muted hover:text-text')}
           >
-            {id === 'users' ? 'Users' : 'Audit log'}
+            {{ users: 'Users', announcements: 'Announcements', problems: 'Code Lab problems', audit: 'Audit log' }[id]}
           </button>
         ))}
       </div>
 
-      {tab === 'users' ? <UsersTab /> : <AuditTab />}
+      {tab === 'users' ? <UsersTab /> : tab === 'announcements' ? <AnnouncementsTab /> : tab === 'problems' ? <ProblemsTab /> : <AuditTab />}
     </>
   )
 }

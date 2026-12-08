@@ -253,14 +253,16 @@ function ChatTab({ subjects, disabled, onUsed }: { subjects: Subject[]; disabled
 function PracticeRunner({ set, onDone }: { set: PracticeSet; onDone: (marked: PracticeSet) => void }) {
   const questions = set.questions ?? []
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map((question) => question.chosenIndex))
+  const [texts, setTexts] = useState<string[]>(() => questions.map((question) => question.answerText ?? ''))
 
   const submit = useMutation({
-    mutationFn: () => api<PracticeSet>(`/api/ai/practice/${set.id}/submit`, { method: 'POST', body: { answers } }),
+    mutationFn: () => api<PracticeSet>(`/api/ai/practice/${set.id}/submit`, { method: 'POST', body: { answers, texts: texts.map((text) => text.trim() || null) } }),
     onSuccess: onDone,
     onError: (error: Error) => toast.error(error.message),
   })
 
-  const answered = answers.filter((answer) => answer !== null).length
+  const answered = questions.filter((question, index) => (question.type === 'SHORT' ? texts[index].trim() !== '' : answers[index] !== null)).length
+  const hasWritten = questions.some((question) => question.type === 'SHORT')
 
   return (
     <div className="space-y-4">
@@ -276,37 +278,69 @@ function PracticeRunner({ set, onDone }: { set: PracticeSet; onDone: (marked: Pr
             <span className="font-semibold text-muted">{index + 1}.</span>
             <Rendered text={question.prompt} />
           </div>
-          <div className="space-y-2" role="radiogroup" aria-label={`Question ${index + 1}`}>
-            {question.options.map((option, optionIndex) => {
-              const chosen = answers[index] === optionIndex
-              const correct = set.completed && question.correctIndex === optionIndex
-              const wrong = set.completed && chosen && !correct
-              return (
-                <button
-                  key={optionIndex}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen}
-                  disabled={set.completed}
-                  onClick={() => setAnswers((current) => current.map((value, i) => (i === index ? optionIndex : value)))}
-                  className={cx(
-                    'flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors',
-                    correct ? 'border-success bg-success-soft' : wrong ? 'border-danger bg-danger-soft' : chosen ? 'border-primary bg-primary-soft' : 'border-border hover:bg-surface-2',
-                    set.completed && 'cursor-default',
-                  )}
-                >
-                  <span className={cx('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-xs', chosen || correct ? 'border-transparent' : 'border-border')}>
-                    {correct ? <Check className="size-4 text-success" /> : wrong ? <X className="size-4 text-danger" /> : chosen ? <span className="size-2.5 rounded-full bg-primary" /> : null}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <Rendered text={option} />
-                  </span>
-                  {correct && <Badge tone="success">Correct answer</Badge>}
-                  {wrong && <Badge tone="danger">Your answer</Badge>}
-                </button>
-              )
-            })}
-          </div>
+
+          {question.type === 'SHORT' ? (
+            <div className="space-y-3">
+              <textarea
+                aria-label={`Your answer to question ${index + 1}`}
+                rows={3}
+                maxLength={2000}
+                disabled={set.completed}
+                value={texts[index]}
+                onChange={(event) => setTexts((current) => current.map((value, i) => (i === index ? event.target.value : value)))}
+                placeholder="Write your answer in a sentence or two"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-80"
+              />
+              {set.completed && (
+                <div className={cx('rounded-xl border px-3 py-2 text-sm', question.correct ? 'border-success bg-success-soft' : 'border-danger bg-danger-soft')}>
+                  <p className="flex items-center gap-2 font-medium">
+                    {question.correct ? <Check className="size-4 text-success" /> : <X className="size-4 text-danger" />}
+                    {question.correct ? 'Correct' : question.answerText ? 'Not quite' : 'Not answered'}
+                  </p>
+                  {question.feedback && <p className="mt-1">{question.feedback}</p>}
+                </div>
+              )}
+              {set.completed && question.expectedAnswer && (
+                <div className="rounded-xl bg-surface-2 px-3 py-2 text-sm">
+                  <p className="mb-1 font-medium">Model answer</p>
+                  <Rendered text={question.expectedAnswer} />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2" role="radiogroup" aria-label={`Question ${index + 1}`}>
+              {question.options.map((option, optionIndex) => {
+                const chosen = answers[index] === optionIndex
+                const correct = set.completed && question.correctIndex === optionIndex
+                const wrong = set.completed && chosen && !correct
+                return (
+                  <button
+                    key={optionIndex}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen}
+                    disabled={set.completed}
+                    onClick={() => setAnswers((current) => current.map((value, i) => (i === index ? optionIndex : value)))}
+                    className={cx(
+                      'flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors',
+                      correct ? 'border-success bg-success-soft' : wrong ? 'border-danger bg-danger-soft' : chosen ? 'border-primary bg-primary-soft' : 'border-border hover:bg-surface-2',
+                      set.completed && 'cursor-default',
+                    )}
+                  >
+                    <span className={cx('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-xs', chosen || correct ? 'border-transparent' : 'border-border')}>
+                      {correct ? <Check className="size-4 text-success" /> : wrong ? <X className="size-4 text-danger" /> : chosen ? <span className="size-2.5 rounded-full bg-primary" /> : null}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <Rendered text={option} />
+                    </span>
+                    {correct && <Badge tone="success">Correct answer</Badge>}
+                    {wrong && <Badge tone="danger">Your answer</Badge>}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           {set.completed && question.explanation && (
             <div className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-sm">
               <p className="mb-1 font-medium">Why</p>
@@ -317,12 +351,12 @@ function PracticeRunner({ set, onDone }: { set: PracticeSet; onDone: (marked: Pr
       ))}
 
       {!set.completed && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm text-muted">
-            {answered} of {questions.length} answered
+            {answered} of {questions.length} answered{hasWritten ? '. Written answers are marked by the AI tutor.' : ''}
           </span>
           <Button loading={submit.isPending} disabled={answered === 0} onClick={() => submit.mutate()}>
-            Check my answers
+            {submit.isPending && hasWritten ? 'Marking' : 'Check my answers'}
           </Button>
         </div>
       )}
@@ -332,7 +366,7 @@ function PracticeRunner({ set, onDone }: { set: PracticeSet; onDone: (marked: Pr
 
 function PracticeTab({ subjects, disabled, onUsed }: { subjects: Subject[]; disabled: boolean; onUsed: () => void }) {
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({ subjectId: null as number | null, topic: '', difficulty: 'MEDIUM', count: 5 })
+  const [form, setForm] = useState({ subjectId: null as number | null, topic: '', difficulty: 'MEDIUM', count: 5, format: 'MCQ' })
   const [openId, setOpenId] = useState<number | null>(null)
 
   const { data: history } = useQuery({ queryKey: ['practice-history'], queryFn: () => api<PracticeSet[]>('/api/ai/practice') })
@@ -396,6 +430,13 @@ function PracticeTab({ subjects, disabled, onUsed }: { subjects: Subject[]; disa
                 </Select>
               </Field>
             </div>
+            <Field label="Question type" htmlFor="practice-format">
+              <Select id="practice-format" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value })}>
+                <option value="MCQ">Multiple choice</option>
+                <option value="SHORT">Written answers</option>
+                <option value="MIXED">A mix of both</option>
+              </Select>
+            </Field>
             <Button type="submit" className="w-full" loading={generate.isPending} disabled={disabled || !form.topic.trim()}>
               <Sparkles className="size-4" /> {generate.isPending ? 'Writing questions' : 'Generate questions'}
             </Button>
@@ -446,6 +487,7 @@ function PracticeTab({ subjects, disabled, onUsed }: { subjects: Subject[]; disa
             onDone={(marked) => {
               queryClient.setQueryData(['practice-set', marked.id], marked)
               queryClient.invalidateQueries({ queryKey: ['practice-history'] })
+              queryClient.invalidateQueries({ queryKey: ['practice-topics'] })
             }}
           />
         )}
