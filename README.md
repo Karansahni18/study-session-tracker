@@ -1,253 +1,140 @@
 # Study Session Tracker
 
-A Spring Boot REST API for logging and managing study sessions. Users register and log in to receive a JWT, and every subject and study session belongs to exactly one user: the API only ever reads or changes the caller's own data.
+A study platform: a Spring Boot API with a React web app. Users sign up (email and password, Google or GitHub), log study sessions by subject, keep a daily checklist with reminders, and see their progress on a dashboard. Accounts have roles (user, admin, super admin), and every piece of study data belongs to exactly one user.
 
 ## Features
 
-- Registration and login with stateless JWT authentication and BCrypt-hashed passwords
-- Subjects and study sessions; sessions support create, read (single and paginated list), update, and delete
-- Per-user data isolation: lookups, updates, and deletes verify ownership, and a session can only be attached to a subject the caller owns
-- Request validation (Bean Validation) and centralized error handling with clear JSON error responses
-- MySQL persistence with Spring Data JPA and Hibernate, a composite index on `(user_id, session_date)`, and paginated reads that avoid N+1 queries
-- Unit tests for the service layer with JUnit and Mockito
-- Interactive API documentation with Swagger UI (OpenAPI), including a JWT Authorize button
+- **Accounts:** sign-up with email verification, sign-in by username or email, Google and GitHub sign-in, password reset by emailed link, a list of signed-in devices with "sign out everywhere".
+- **Roles:** `USER`, `ADMIN`, `SUPER_ADMIN`, each including the one before. Admins list and suspend users and read the audit log; the super admin also assigns the admin role and deletes accounts.
+- **Study data:** subjects (create, rename, delete) and study sessions (create, list with paging, update, delete).
+- **Checklist:** habits that untick themselves at the user's own midnight on chosen weekdays, and one-off tasks that stay done; streaks; drag to reorder.
+- **Reminders:** a task that passes its due time unticked triggers one reminder per channel per day, outside the user's quiet hours. Email and in-app work now; SMS and WhatsApp are built as channels but switched off.
+- **Dashboard:** minutes today and this week, study streak, a 14-day chart, a 12-week activity map, time per subject.
+- **Web app:** responsive, light and dark themes, onboarding (developer or non-developer).
 
-## Tech Stack
+## Tech stack
 
-- Java 21
-- Spring Boot 4.1 (Spring MVC, Spring Security, Spring Data JPA, Bean Validation)
-- JWT via JJWT 0.12
-- Hibernate and MySQL 8
-- Maven (wrapper included)
-- JUnit 6 (Jupiter) and Mockito 5
-- springdoc-openapi 3.0 (Swagger UI)
+| Part | Technology |
+|---|---|
+| API | Java 21, Spring Boot 4.1 (MVC, Security, Data JPA, Validation, Mail, OAuth2 client) |
+| Database | MySQL 8, schema managed by Flyway |
+| Auth | JJWT 0.12 access tokens, rotating refresh tokens, Argon2id password hashes |
+| Web app | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
+| Tests | JUnit, Mockito, MockMvc, in-memory H2 |
+| API docs | springdoc-openapi (Swagger UI) |
 
-## Project Structure
+## Getting started
+
+**You need:** JDK 21, MySQL 8 running locally, Node.js 20 or newer.
+
+1. **Create the database** (once):
+
+   ```sql
+   CREATE DATABASE study_session_tracker;
+   CREATE USER 'ssta_app'@'localhost' IDENTIFIED BY 'choose-a-password';
+   GRANT ALL ON study_session_tracker.* TO 'ssta_app'@'localhost';
+   ```
+
+   Tables are created and upgraded by Flyway when the API starts. A database from before Flyway was added is recognised and upgraded in place.
+
+2. **Configure:** copy `.env.example` to `.env` and set `DB_USERNAME`, `DB_PASSWORD` and `JWT_SECRET` (at least 32 characters). Set `SUPER_ADMIN_EMAIL` to your own email address. Everything else is optional and explained in that file. Values in the OS environment override `.env`.
+
+3. **Start the API** (port 8080):
+
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+
+4. **Start the web app** (port 5173) in a second terminal:
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   If PowerShell answers "running scripts is disabled on this system", use `npm.cmd` in place of `npm` (for example `npm.cmd run dev`).
+
+5. Open <http://localhost:5173>.
+
+### Becoming super admin
+
+Sign up (or add an email in Settings) with the address in `SUPER_ADMIN_EMAIL` and confirm it. The role is granted the moment the email is confirmed, and checked again at every start. While no mail server is configured, the confirmation link is printed in the API's log: look for `[mail not configured]`.
+
+### Accounts from before this version
+
+Older accounts have a username and password but no email. They sign in as before, their password hash is upgraded to Argon2id on that sign-in, and the app asks them to add an email address.
+
+## Security design
+
+- **Passwords** are hashed with Argon2id. Older BCrypt hashes still verify and are re-hashed at the next sign-in. New passwords need 10 or more characters and must not be a common password or contain the username.
+- **Access token:** a JWT valid for 15 minutes, sent as `Authorization: Bearer`. The web app keeps it in memory only.
+- **Refresh token:** a random value in an `httpOnly`, `SameSite=Strict` cookie limited to `/api/auth`; only its SHA-256 hash is stored. Each use replaces it. Presenting a token that was already replaced ends that whole session, because it means the token was copied.
+- **Immediate effect:** the user row is re-read on every request, so a suspension, a role change or "sign out everywhere" applies on the next call, not when a token expires.
+- **Sign-in protection:** five wrong passwords lock the account for 15 minutes; sign-in, sign-up and password-reset endpoints are rate limited per IP address.
+- **Emailed links** (verification, password reset) are single-use, expire, and are stored hashed. The password-reset endpoint gives the same answer whether or not the address has an account.
+- **Social sign-in** links to an existing account only through an email address the provider has verified. If that account never confirmed the address itself, its password is discarded first.
+- **Authorisation** is checked twice for admin actions: by role on `/api/admin/**` and on the service methods, and by a policy that an account can only be managed by a strictly higher role. Super admin accounts cannot be changed through the API.
+- **Audit log:** sign-ins, failures, lockouts, password and email changes, role changes, suspensions and deletions.
+
+## API overview
+
+Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
+
+| Area | Endpoints |
+|---|---|
+| Public | `POST /api/auth/register`, `login`, `refresh`, `logout`, `verify-email`, `forgot-password`, `reset-password`; `GET /api/auth/providers`; `GET /api/oauth2/authorization/{google\|github}` |
+| Account | `GET`, `PATCH /api/account/me`; `POST /api/account/email`, `password`, `resend-verification`, `logout-all`; `GET`, `PUT /api/account/notifications`; `GET /api/account/sessions`, `DELETE /api/account/sessions/{id}` |
+| Subjects | `GET`, `POST /api/subjects`; `PUT`, `DELETE /api/subjects/{id}` |
+| Sessions | `GET`, `POST /api/sessions`; `GET`, `PUT`, `DELETE /api/sessions/{id}` |
+| Tasks | `GET`, `POST /api/tasks`; `PUT`, `DELETE /api/tasks/{id}`; `POST`, `DELETE /api/tasks/{id}/done`; `PUT /api/tasks/order` |
+| Dashboard | `GET /api/stats/summary`; `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
+| Admin | `GET /api/admin/stats`, `users`, `audit`; `PATCH /api/admin/users/{id}/status`; `POST /api/admin/users/{id}/logout` |
+| Super admin | `PATCH /api/admin/users/{id}/role`; `DELETE /api/admin/users/{id}` |
+
+Errors use `{ "status", "message", "timestamp" }`. Validation failures return a map of field name to message.
+
+## Project structure
 
 ```text
-src/
-  main/
-    java/com/karan/studysessiontracker/
-      config/       OpenAPI (Swagger) configuration
-      controller/   REST controllers (auth, subjects, sessions)
-      dto/          request and response objects
-      entity/       JPA entities (User, Subject, StudySession)
-      exception/    custom exceptions and the global exception handler
-      repository/   Spring Data JPA repositories
-      security/     JWT utility, JWT filter, Spring Security configuration
-      service/      business logic and ownership checks
-    resources/
-      application.properties
-  test/             unit tests for the service layer
+src/main/java/com/karan/studysessiontracker/
+  config/        app settings, async and scheduling, OpenAPI
+  controller/    REST endpoints
+  dto/           request and response bodies
+  entity/        JPA entities
+  exception/     error types and the global handler
+  repository/    Spring Data repositories
+  security/      filter chain, JWT, refresh cookie, rate limiting, role policy, oauth/
+  service/       business logic; notification/ holds the reminder channels
+src/main/resources/db/migration/   Flyway SQL migrations
+frontend/src/
+  lib/           API client, auth state, types
+  components/    shared UI and the app shell
+  pages/         one file per screen
 ```
 
-## Getting Started
-
-### Prerequisites
-
-- JDK 21
-- MySQL 8 running locally
-- Maven is optional; the Maven wrapper is included
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Karansahni18/study-session-tracker.git
-cd study-session-tracker
-```
-
-### 2. Create the database and a dedicated user
-
-```sql
-CREATE DATABASE study_session_tracker;
-CREATE USER 'ssta_app'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
-GRANT ALL PRIVILEGES ON study_session_tracker.* TO 'ssta_app'@'localhost';
-```
-
-Tables are created automatically on first run (`spring.jpa.hibernate.ddl-auto=update`).
-
-### 3. Set environment variables
-
-The application reads its credentials from the environment, so nothing secret lives in the repository or in `application.properties`.
-
-| Variable | Purpose |
-|---|---|
-| `DB_USERNAME` | MySQL user, for example `ssta_app` |
-| `DB_PASSWORD` | Password for that user |
-| `JWT_SECRET` | Token signing key: at least 32 characters, 64 random characters recommended |
-
-Windows PowerShell (current session):
-
-```powershell
-$env:DB_USERNAME="ssta_app"
-$env:DB_PASSWORD="your-password"
-$env:JWT_SECRET="your-long-random-secret"
-```
-
-macOS/Linux:
-
-```bash
-export DB_USERNAME=ssta_app
-export DB_PASSWORD=your-password
-export JWT_SECRET=your-long-random-secret
-```
-
-Ways to generate a secret:
-
-```powershell
--join (1..64 | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
-```
-
-```bash
-openssl rand -hex 32
-```
-
-### 4. Run the application
-
-On macOS/Linux:
-
-```bash
-./mvnw spring-boot:run
-```
-
-On Windows:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-The API starts on `http://localhost:8080`.
-
-## API
-
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | No | Create an account and receive a token |
-| POST | `/api/auth/login` | No | Log in and receive a token |
-| POST | `/api/subjects` | Yes | Create a subject |
-| GET | `/api/subjects` | Yes | List your subjects |
-| POST | `/api/sessions` | Yes | Create a study session |
-| GET | `/api/sessions?page=0&size=10` | Yes | List your sessions, newest first (page size capped at 50) |
-| GET | `/api/sessions/{id}` | Yes | Get one session |
-| PUT | `/api/sessions/{id}` | Yes | Replace a session (all fields required) |
-| DELETE | `/api/sessions/{id}` | Yes | Delete a session (returns 204) |
-
-Protected endpoints expect the header `Authorization: Bearer <token>`. Tokens are valid for 24 hours.
-
-### Interactive documentation (Swagger UI)
-
-With the app running, open `http://localhost:8080/swagger-ui/index.html`. To try the protected endpoints:
-
-1. Call `POST /api/auth/register` or `POST /api/auth/login` and copy the `token` value from the response.
-2. Click **Authorize**, paste the token (without the `Bearer ` prefix) and confirm.
-3. Use **Try it out** on any endpoint.
-
-The raw OpenAPI description is available at `/v3/api-docs`.
-
-### Example requests
-
-`POST /api/auth/register`
-
-```json
-{ "username": "demo", "password": "demo12345" }
-```
-
-Response:
-
-```json
-{ "token": "<jwt>", "username": "demo" }
-```
-
-`POST /api/subjects` (with the bearer token)
-
-```json
-{ "name": "Java" }
-```
-
-`POST /api/sessions` (with the bearer token)
-
-```json
-{
-  "topic": "Streams",
-  "durationMinutes": 45,
-  "sessionDate": "2026-10-10",
-  "notes": "Practice",
-  "subjectId": 1
-}
-```
-
-### Validation rules
-
-- Username: 3 to 20 characters. Password: 6 to 128 characters.
-- Subject name: required, up to 50 characters.
-- Session topic: required, up to 100 characters. Duration: a positive number. Date: required. Notes: up to 1000 characters. Subject: required and must belong to the caller.
-
-### Error responses
-
-| Status | When |
-|---|---|
-| 400 | Validation failure (a field-by-field message map) or a malformed request body |
-| 401 | Invalid username or password, or the request has no valid token (missing, expired, or tampered) |
-| 403 | The resource belongs to another user |
-| 404 | Session or subject not found |
-| 405 | HTTP method not supported for the endpoint |
-| 409 | Username already taken |
-
-Most errors share this shape:
-
-```json
-{ "status": 404, "message": "Session not found", "timestamp": 1791746423032 }
-```
-
-Validation errors return the field names with their messages instead:
-
-```json
-{ "topic": "Topic is required" }
-```
-
-## Testing
-
-On macOS/Linux:
-
-```bash
-./mvnw test
-```
-
-On Windows:
+## Tests
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-The 13 unit tests cover the service layer (ownership checks, registration, login) with mocked repositories and need no database. The generated context-load test starts the whole application, so it needs MySQL running and the environment variables above set.
+Runs on an in-memory H2 database: no MySQL and no environment variables are needed. The suite covers the services, the sign-in flows over HTTP (rotation, reuse detection, lockout, hash upgrade), the role rules for user, admin and super admin, social sign-in account linking, and the task reset and reminder rules with a controlled clock.
 
-## Design Notes
+Flyway migrations are MySQL-specific, so the tests build their schema from the entities; the migrations themselves are exercised by starting the API against MySQL.
 
-- **Stateless authentication.** The server keeps no session. Each request carries a signed JWT that a filter validates, so any server instance can handle any request.
-- **Bad tokens.** Malformed, expired, or tampered tokens are treated as unauthenticated instead of raising a server error, so protected endpoints return a 401 with a JSON body (from a custom authentication entry point) and public endpoints such as login keep working.
-- **Authorization against ID guessing.** Every endpoint that takes an ID loads the record and compares its owner with the caller before doing anything. List queries are filtered by user. Creating or updating a session also verifies the subject belongs to the caller.
-- **DTOs instead of entities.** Responses never expose entities, so password hashes and internal relationships cannot leak.
-- **N+1 queries.** Listing sessions originally ran one extra query per distinct subject. `@EntityGraph(attributePaths = "subject")` on that repository method fetches the subject in the same query with a join, while the relationship stays lazy everywhere else. Because it is a to-one association, the `LIMIT` for pagination still happens in SQL.
-- **Index and ordering.** The composite index on `(user_id, session_date)` matches the list query (filter by user, sort by date). Ordering by date and then id keeps paging deterministic when dates tie.
-- **Transactions.** Update and delete run in one transaction, so the ownership check and the write succeed or fail together.
-- **Input limits.** Field sizes and the maximum page size are capped to limit oversized requests.
+For the web app: `npm run build` in `frontend/` type-checks and builds it.
 
-## Known Limitations
+## Schema changes
 
-- Subjects can be created and listed, but not renamed or deleted.
-- Errors generated by the framework itself (for example an unknown URL) use Spring's default JSON shape instead of the shape above.
-- The schema is managed with `ddl-auto=update`, which suits development; production should use migrations such as Flyway.
-- Mockito prints a harmless dynamic-agent warning when tests run on JDK 21.
+Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Never edit a migration that has already run. Hibernate only validates the schema (`ddl-auto=validate`).
 
-## Future Improvements
+## Known limitations
 
-- Docker support for the application and database
-- Update and delete for subjects
-- Integration tests for the controllers and security rules
-- Session statistics and weekly/monthly progress summaries
-- Deployment to a cloud platform
+- Rate limits and the OAuth sign-in state are held in memory, which is correct for one server only.
+- SMS, WhatsApp and phone-number sign-in need a paid provider and are not connected.
+- The web app has no automated tests yet.
 
-## Author
+## Planned
 
-Karan Sahni  
-[GitHub](https://github.com/Karansahni18)
+An AI tutor per subject and topic, a built-in code editor with judged problems for developers, Spotify playback, a focus timer, and Docker and deployment setup.
