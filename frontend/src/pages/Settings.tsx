@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Laptop, MailCheck } from 'lucide-react'
 import { PageHeader } from '../components/AppShell'
@@ -7,7 +7,7 @@ import { Alert, Badge, Button, Card, CardTitle, Field, Input, Select, Spinner, T
 import { ApiError, acceptSession, api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { dateTimeLabel } from '../lib/format'
-import type { AuthResponse, DeviceSession, NotificationPreferences, User, UserType } from '../lib/types'
+import type { AuthResponse, DeviceSession, NotificationPreferences, SpotifyStatus, User, UserType } from '../lib/types'
 import { PasswordInput } from './auth/PasswordInput'
 
 function message(error: unknown): string {
@@ -309,6 +309,73 @@ function DevicesCard() {
   )
 }
 
+const SPOTIFY_OUTCOMES: Record<string, [boolean, string]> = {
+  connected: [true, 'Spotify connected. Open the music button in the top bar.'],
+  declined: [false, 'Spotify was not connected: the request was declined.'],
+  failed: [false, 'Spotify could not be connected. Please try again.'],
+}
+
+function SpotifyCard() {
+  const queryClient = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const { data: status } = useQuery({ queryKey: ['spotify-status'], queryFn: () => api<SpotifyStatus>('/api/spotify/status') })
+
+  // Coming back from Spotify, the address carries ?spotify=connected (or declined / failed).
+  useEffect(() => {
+    const outcome = SPOTIFY_OUTCOMES[params.get('spotify') ?? '']
+    if (!outcome) return
+    if (outcome[0]) toast.success(outcome[1])
+    else toast.error(outcome[1])
+    setParams({}, { replace: true })
+    void queryClient.invalidateQueries({ queryKey: ['spotify-status'] })
+  }, [params, setParams, queryClient])
+
+  const connect = useMutation({
+    mutationFn: () => api<{ message: string }>('/api/spotify/connect'),
+    onSuccess: (result) => {
+      window.location.href = result.message
+    },
+    onError: (error) => toast.error(message(error)),
+  })
+  const disconnect = useMutation({
+    mutationFn: () => api<void>('/api/spotify', { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Spotify disconnected')
+      return queryClient.invalidateQueries({ queryKey: ['spotify-status'] })
+    },
+    onError: (error) => toast.error(message(error)),
+  })
+
+  return (
+    <Card>
+      <CardTitle>Spotify</CardTitle>
+      {!status ? (
+        <Spinner />
+      ) : !status.configured ? (
+        <p className="text-sm text-muted">Connecting an account is not set up on this server. The music button in the top bar still plays Spotify's focus playlists.</p>
+      ) : status.connected ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">
+            Connected as <strong>{status.displayName ?? 'your Spotify account'}</strong>
+          </p>
+          <Badge tone={status.premium ? 'success' : 'warning'}>{status.premium ? 'Premium' : 'Not Premium'}</Badge>
+          <Button variant="secondary" size="sm" className="ml-auto" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
+            Disconnect
+          </Button>
+          {!status.premium && <p className="w-full text-sm text-muted">Spotify only allows full playback inside other sites for Premium accounts, so the embedded player is used instead.</p>}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-muted">Connect a Spotify Premium account to play your own playlists in full from the music button in the top bar. Only a playback permission is requested, and you can disconnect at any time.</p>
+          <Button loading={connect.isPending} onClick={() => connect.mutate()}>
+            Connect Spotify
+          </Button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export function SettingsPage() {
   return (
     <>
@@ -316,6 +383,7 @@ export function SettingsPage() {
       <div className="space-y-5">
         <ProfileCard />
         <NotificationsCard />
+        <SpotifyCard />
         <EmailCard />
         <PasswordCard />
         <DevicesCard />

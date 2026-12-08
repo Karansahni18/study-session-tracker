@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { isAdmin, useAuth } from '../lib/auth'
 import { cx, timeAgo } from '../lib/format'
 import type { NotificationList } from '../lib/types'
+import { MusicPlayer } from './MusicPlayer'
 import { Button, toast } from './ui'
 
 const NAV = [
@@ -235,6 +236,7 @@ export function AppShell() {
             <button type="button" onClick={toggleTheme} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text">
               {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
             </button>
+            <MusicPlayer />
             <NotificationBell />
           </div>
         </header>

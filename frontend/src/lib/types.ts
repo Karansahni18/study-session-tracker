@@ -296,3 +296,10 @@ export interface CodeforcesPage {
   solvedByYou: number
   notice: string | null
 }
+
+export interface SpotifyStatus {
+  configured: boolean
+  connected: boolean
+  displayName: string | null
+  premium: boolean
+}
