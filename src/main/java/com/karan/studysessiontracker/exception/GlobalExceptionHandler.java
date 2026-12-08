@@ -118,6 +118,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
+    @ExceptionHandler(FeatureUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleUnavailable(FeatureUnavailableException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
     @ExceptionHandler(LockedException.class)
     public ResponseEntity<ErrorResponse> handleLocked(LockedException ex) {
         return error(HttpStatus.LOCKED, "Too many failed sign-in attempts. Try again in a few minutes");

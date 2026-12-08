@@ -10,7 +10,21 @@ public record AppProperties(
         @DefaultValue("") String superAdminEmail,
         @DefaultValue Security security,
         @DefaultValue Mail mail,
-        @DefaultValue OAuth oauth) {
+        @DefaultValue OAuth oauth,
+        @DefaultValue Ai ai) {
+
+    /**
+     * @param baseUrl           an OpenAI-compatible endpoint, without the trailing "/chat/completions"
+     * @param fallbackModel     used for a request when the main model is busy or silent; empty for none
+     * @param dailyMessageLimit questions plus practice sets one user may request per day
+     */
+    public record Ai(
+            @DefaultValue("https://generativelanguage.googleapis.com/v1beta/openai") String baseUrl,
+            @DefaultValue("") String apiKey,
+            @DefaultValue("gemini-flash-latest") String model,
+            @DefaultValue("gemini-flash-lite-latest") String fallbackModel,
+            @DefaultValue("50") int dailyMessageLimit) {
+    }
 
     public record Security(
             @DefaultValue("15") int accessTokenMinutes,
