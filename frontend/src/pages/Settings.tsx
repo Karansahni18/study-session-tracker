@@ -6,7 +6,7 @@ import { PageHeader } from '../components/AppShell'
 import { Alert, Badge, Button, Card, CardTitle, Field, Input, Select, Spinner, Toggle, toast } from '../components/ui'
 import { ApiError, acceptSession, api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { dateTimeLabel } from '../lib/format'
+import { dateTimeLabel, minutesLabel } from '../lib/format'
 import type { AuthResponse, DeviceSession, NotificationPreferences, SpotifyStatus, User, UserType } from '../lib/types'
 import { PasswordInput } from './auth/PasswordInput'
 
@@ -309,6 +309,52 @@ function DevicesCard() {
   )
 }
 
+function GoalsCard() {
+  const { user, setUser } = useAuth()
+  const queryClient = useQueryClient()
+  const [daily, setDaily] = useState(user?.dailyGoalMinutes ? String(user.dailyGoalMinutes) : '')
+  const [weekly, setWeekly] = useState(user?.weeklyGoalMinutes ? String(user.weeklyGoalMinutes) : '')
+
+  const save = useMutation({
+    mutationFn: () => api<User>('/api/account/goals', { method: 'PUT', body: { dailyMinutes: daily ? Number(daily) : null, weeklyMinutes: weekly ? Number(weekly) : null } }),
+    onSuccess: (updated) => {
+      setUser(updated)
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      toast.success('Goals saved')
+    },
+  })
+
+  return (
+    <Card>
+      <CardTitle>Study goals</CardTitle>
+      <form
+        className="grid gap-4 sm:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          save.mutate()
+        }}
+      >
+        {save.error && (
+          <div className="sm:col-span-2">
+            <Alert>{message(save.error)}</Alert>
+          </div>
+        )}
+        <Field label="Minutes per day" htmlFor="goal-daily" hint={daily ? `That is ${minutesLabel(Number(daily))} a day.` : 'Leave empty for no daily goal.'}>
+          <Input id="goal-daily" type="number" min={5} max={1440} step={5} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="90" />
+        </Field>
+        <Field label="Minutes per week" htmlFor="goal-weekly" hint={weekly ? `That is ${minutesLabel(Number(weekly))} a week, Monday to Sunday.` : 'Leave empty for no weekly goal.'}>
+          <Input id="goal-weekly" type="number" min={5} max={10080} step={5} value={weekly} onChange={(e) => setWeekly(e.target.value)} placeholder="600" />
+        </Field>
+        <div className="sm:col-span-2">
+          <Button type="submit" loading={save.isPending}>
+            Save goals
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
 const SPOTIFY_OUTCOMES: Record<string, [boolean, string]> = {
   connected: [true, 'Spotify connected. Open the music button in the top bar.'],
   declined: [false, 'Spotify was not connected: the request was declined.'],
@@ -382,6 +428,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" subtitle="Your profile, sign-in details and reminders." />
       <div className="space-y-5">
         <ProfileCard />
+        <GoalsCard />
         <NotificationsCard />
         <SpotifyCard />
         <EmailCard />

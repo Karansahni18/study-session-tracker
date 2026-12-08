@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BookOpenCheck, CheckCheck, Clock, Code2, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, X } from 'lucide-react'
+import { Bell, BookOpenCheck, CheckCheck, Clock, Code2, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, Timer, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { isAdmin, useAuth } from '../lib/auth'
 import { cx, timeAgo } from '../lib/format'
 import type { NotificationList } from '../lib/types'
+import { clock, useFocus } from '../lib/focus'
 import { MusicPlayer } from './MusicPlayer'
 import { Button, toast } from './ui'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'Tasks', icon: ListChecks },
+  { to: '/focus', label: 'Focus timer', icon: Timer },
   { to: '/tutor', label: 'AI tutor', icon: Sparkles },
   { to: '/sessions', label: 'Sessions', icon: Clock },
   { to: '/subjects', label: 'Subjects', icon: Tags },
@@ -127,6 +129,23 @@ function NotificationBell() {
   )
 }
 
+/** While a focus block or break is in progress, the time left stays visible on every page. */
+function FocusChip() {
+  const focus = useFocus()
+  if (focus.phase === 'idle') return null
+  return (
+    <NavLink
+      to="/focus"
+      aria-label={`${focus.phase === 'focus' ? 'Focus' : 'Break'} timer, ${clock(focus.remaining)} left`}
+      className={cx('mr-1 flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium tabular-nums', focus.phase === 'focus' ? 'bg-primary-soft text-primary' : 'bg-success-soft text-success')}
+    >
+      <Timer className="size-4" />
+      {clock(focus.remaining)}
+      {!focus.running && <span className="font-normal">paused</span>}
+    </NavLink>
+  )
+}
+
 function EmailBanner() {
   const { user } = useAuth()
   const resend = useMutation({
@@ -167,9 +186,9 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   const items = [
-    ...NAV.slice(0, 3),
+    ...NAV.slice(0, 4),
     ...(user?.userType === 'DEVELOPER' ? [{ to: '/code', label: 'Code Lab', icon: Code2 }] : []),
-    ...NAV.slice(3),
+    ...NAV.slice(4),
     ...(isAdmin(user) ? [{ to: '/admin', label: 'Admin', icon: Shield }] : []),
   ]
   const name = user?.displayName || user?.username || ''
@@ -236,6 +255,7 @@ export function AppShell() {
             <button type="button" onClick={toggleTheme} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text">
               {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
             </button>
+            <FocusChip />
             <MusicPlayer />
             <NotificationBell />
           </div>

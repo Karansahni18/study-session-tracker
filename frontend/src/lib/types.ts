@@ -16,6 +16,8 @@ export interface User {
   onboarded: boolean
   hasPassword: boolean
   createdAt: string
+  dailyGoalMinutes: number | null
+  weeklyGoalMinutes: number | null
 }
 
 export interface AuthResponse {
@@ -90,6 +92,8 @@ export interface Stats {
   studyStreakDays: number
   daily: { date: string; minutes: number }[]
   bySubject: { subject: string; minutes: number }[]
+  dailyGoalMinutes: number | null
+  weeklyGoalMinutes: number | null
 }
 
 export interface AppNotification {

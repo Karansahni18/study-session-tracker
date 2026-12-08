@@ -13,6 +13,8 @@ import { ForgotPassword, OAuthCallback, ResetPassword, VerifyEmail } from './pag
 import { Onboarding } from './pages/auth/Onboarding'
 import { Dashboard } from './pages/Dashboard'
 import { Tasks } from './pages/Tasks'
+import { Focus } from './pages/Focus'
+import { FocusProvider } from './lib/focus'
 import { Sessions } from './pages/Sessions'
 import { Subjects } from './pages/Subjects'
 import { SettingsPage } from './pages/Settings'
@@ -90,9 +92,10 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/oauth/callback" element={<OAuthCallback />} />
             <Route path="/onboarding" element={<Protected allowUnonboarded><Onboarding /></Protected>} />
-            <Route element={<Protected><AppShell /></Protected>}>
+            <Route element={<Protected><FocusProvider><AppShell /></FocusProvider></Protected>}>
               <Route index element={<Dashboard />} />
               <Route path="tasks" element={<Tasks />} />
+              <Route path="focus" element={<Focus />} />
               <Route path="tutor" element={<Suspense fallback={<Spinner />}><Tutor /></Suspense>} />
               <Route path="code" element={<DeveloperOnly><Suspense fallback={<Spinner />}><CodeLab /></Suspense></DeveloperOnly>} />
               <Route path="code/:slug" element={<DeveloperOnly><Suspense fallback={<Spinner />}><ProblemPage /></Suspense></DeveloperOnly>} />

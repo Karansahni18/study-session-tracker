@@ -9,14 +9,25 @@ import { useAuth } from '../lib/auth'
 import { cx, dateLabel, minutesLabel, timeLabel } from '../lib/format'
 import type { Stats, Task } from '../lib/types'
 
-function StatTile({ icon: Icon, label, value, note }: { icon: typeof Clock; label: string; value: string; note?: string }) {
+/** @param goal when set, a meter under the figure shows how much of the target (in minutes) is done */
+function StatTile({ icon: Icon, label, value, note, done, goal }: { icon: typeof Clock; label: string; value: string; note?: string; done?: number; goal?: number | null }) {
+  const reached = !!goal && done !== undefined && done >= goal
   return (
     <Card className="p-4">
       <div className="flex items-center gap-2 text-sm text-muted">
         <Icon className="size-4" /> {label}
       </div>
       <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+      {goal && done !== undefined ? (
+        <>
+          <div className="mt-2 h-1.5 rounded-full bg-surface-2" role="progressbar" aria-label={`${label} goal`} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(done, goal)}>
+            <div className={cx('h-1.5 rounded-full', reached ? 'bg-success' : 'bg-primary')} style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted">{reached ? `Goal of ${minutesLabel(goal)} reached` : `${minutesLabel(goal - done)} to your goal of ${minutesLabel(goal)}`}</p>
+        </>
+      ) : (
+        note && <p className="mt-0.5 text-xs text-muted">{note}</p>
+      )}
     </Card>
   )
 }
@@ -224,8 +235,8 @@ export function Dashboard() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile icon={Clock} label="Today" value={minutesLabel(stats.minutesToday)} />
-            <StatTile icon={CalendarCheck} label="This week" value={minutesLabel(stats.minutesThisWeek)} note="Since Monday" />
+            <StatTile icon={Clock} label="Today" value={minutesLabel(stats.minutesToday)} done={stats.minutesToday} goal={stats.dailyGoalMinutes} />
+            <StatTile icon={CalendarCheck} label="This week" value={minutesLabel(stats.minutesThisWeek)} note="Since Monday" done={stats.minutesThisWeek} goal={stats.weeklyGoalMinutes} />
             <StatTile icon={Flame} label="Study streak" value={`${stats.studyStreakDays} ${stats.studyStreakDays === 1 ? 'day' : 'days'}`} note={stats.minutesToday === 0 && stats.studyStreakDays > 0 ? 'Log a session today to keep it' : undefined} />
             <StatTile icon={Sigma} label="All time" value={minutesLabel(stats.totalMinutes)} note={`${stats.totalSessions} sessions`} />
           </div>
