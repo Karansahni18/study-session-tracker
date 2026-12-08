@@ -211,3 +211,88 @@ export interface PracticeSet {
   createdAt: string
   questions: PracticeQuestion[] | null
 }
+
+export type CodeLanguage = 'PYTHON' | 'JAVA' | 'CPP' | 'JAVASCRIPT' | 'C' | 'GO' | 'PYTHON_ML'
+export type RunStatus = 'OK' | 'COMPILE_ERROR' | 'RUNTIME_ERROR' | 'TIME_LIMIT' | 'JUDGE_ERROR'
+
+export interface ProblemSummary {
+  id: number
+  slug: string
+  title: string
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD'
+  category: 'DSA' | 'ML'
+  tags: string[]
+  status: 'SOLVED' | 'ATTEMPTED' | null
+}
+
+export interface ProblemDetail {
+  problem: ProblemSummary
+  statement: string
+  samples: { input: string; output: string }[]
+  hiddenTestCount: number
+  languages: { id: CodeLanguage; label: string; starterCode: string }[]
+}
+
+export interface RunOutput {
+  status: RunStatus
+  stdout: string | null
+  errorOutput: string | null
+  timeMs: number | null
+  memoryKb: number | null
+}
+
+export interface SampleResult {
+  input: string | null
+  expected: string | null
+  run: RunOutput
+  passed: boolean
+}
+
+export interface SubmissionResult {
+  id: number
+  verdict: string
+  passed: number
+  total: number
+  runtimeMs: number | null
+  failedCase: number | null
+  failure: SampleResult | null
+}
+
+export interface SubmissionSummary {
+  id: number
+  language: CodeLanguage
+  verdict: string
+  passed: number
+  total: number
+  runtimeMs: number | null
+  createdAt: string
+  code: string
+}
+
+export interface CodeProgress {
+  solved: number
+  total: number
+  easySolved: number
+  mediumSolved: number
+  hardSolved: number
+}
+
+export interface CodeforcesProblem {
+  id: string
+  name: string
+  rating: number | null
+  tags: string[]
+  solvedCount: number
+  url: string
+  solved: boolean
+}
+
+export interface CodeforcesPage {
+  content: CodeforcesProblem[]
+  page: number
+  totalPages: number
+  totalElements: number
+  handle: string | null
+  solvedByYou: number
+  notice: string | null
+}

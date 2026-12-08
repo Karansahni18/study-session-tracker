@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BookOpenCheck, CheckCheck, Clock, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, X } from 'lucide-react'
+import { Bell, BookOpenCheck, CheckCheck, Clock, Code2, LayoutDashboard, ListChecks, LogOut, Menu, Moon, Settings, Shield, Sparkles, Sun, Tags, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { isAdmin, useAuth } from '../lib/auth'
 import { cx, timeAgo } from '../lib/format'
@@ -165,7 +165,12 @@ export function AppShell() {
   const [dark, toggleTheme] = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const items = isAdmin(user) ? [...NAV, { to: '/admin', label: 'Admin', icon: Shield }] : NAV
+  const items = [
+    ...NAV.slice(0, 3),
+    ...(user?.userType === 'DEVELOPER' ? [{ to: '/code', label: 'Code Lab', icon: Code2 }] : []),
+    ...NAV.slice(3),
+    ...(isAdmin(user) ? [{ to: '/admin', label: 'Admin', icon: Shield }] : []),
+  ]
   const name = user?.displayName || user?.username || ''
 
   const sidebar = (

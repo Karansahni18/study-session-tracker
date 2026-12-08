@@ -20,6 +20,9 @@ import { Admin } from './pages/admin/Admin'
 
 // The tutor brings in the Markdown and maths renderers, so it is only downloaded when opened.
 const Tutor = lazy(() => import('./pages/Tutor').then((module) => ({ default: module.Tutor })))
+// The Code Lab brings in the Monaco editor, which is large, so it is also loaded on demand.
+const CodeLab = lazy(() => import('./pages/code/CodeLab').then((module) => ({ default: module.CodeLab })))
+const ProblemPage = lazy(() => import('./pages/code/ProblemPage').then((module) => ({ default: module.ProblemPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,6 +71,12 @@ function AdminOnly({ children }: { children: ReactNode }) {
   return isAdmin(user) ? <>{children}</> : <Navigate to="/" replace />
 }
 
+/** The Code Lab is for developer accounts; the server refuses everyone else as well. */
+function DeveloperOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user?.userType === 'DEVELOPER' ? <>{children}</> : <Navigate to="/" replace />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -85,6 +94,8 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<Dashboard />} />
               <Route path="tasks" element={<Tasks />} />
               <Route path="tutor" element={<Suspense fallback={<Spinner />}><Tutor /></Suspense>} />
+              <Route path="code" element={<DeveloperOnly><Suspense fallback={<Spinner />}><CodeLab /></Suspense></DeveloperOnly>} />
+              <Route path="code/:slug" element={<DeveloperOnly><Suspense fallback={<Spinner />}><ProblemPage /></Suspense></DeveloperOnly>} />
               <Route path="sessions" element={<Sessions />} />
               <Route path="subjects" element={<Subjects />} />
               <Route path="settings" element={<SettingsPage />} />

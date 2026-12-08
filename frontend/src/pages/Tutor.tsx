@@ -1,28 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
-import 'katex/dist/katex.min.css'
 import { Check, MessageSquarePlus, Send, Sparkles, Square, Trash2, X } from 'lucide-react'
 import { PageHeader } from '../components/AppShell'
+import { Markdown as Rendered } from '../components/Markdown'
 import { Alert, Badge, Button, Card, CardTitle, EmptyState, Field, Input, Select, Spinner, toast } from '../components/ui'
 import { ApiError, api, streamApi } from '../lib/api'
 import { cx, timeAgo } from '../lib/format'
 import type { AiConversation, AiConversationDetail, AiMessage, AiStatus, PracticeSet, Subject } from '../lib/types'
 
 const STARTERS = ['Explain this topic from the basics', 'Quiz me, one question at a time', 'Give me a worked example', 'What are the common mistakes here?']
-
-function Rendered({ text }: { text: string }) {
-  return (
-    <div className="markdown">
-      <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-        {text}
-      </Markdown>
-    </div>
-  )
-}
 
 function Bubble({ role, children }: { role: 'user' | 'assistant'; children: React.ReactNode }) {
   return (
