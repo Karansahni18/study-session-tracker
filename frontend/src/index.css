@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Components use these names, never raw colours, so light and dark stay in step. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f3f9;
+  --color-border: #e3e6ef;
+  --color-text: #141826;
+  --color-muted: #646b80;
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #eef0ff;
+  --color-success: #15803d;
+  --color-success-soft: #e7f6ec;
+  --color-warning: #b45309;
+  --color-warning-soft: #fdf3e1;
+  --color-danger: #c8312b;
+  --color-danger-soft: #fdecea;
+
+  /* Sequential ramp for "how much" (heatmap): one hue, pale to deep. Step 0 means nothing logged. */
+  --color-heat-0: #eceef5;
+  --color-heat-1: #c7d2fe;
+  --color-heat-2: #818cf8;
+  --color-heat-3: #4f46e5;
+  --color-heat-4: #312e81;
+
+  --animate-pop: pop 0.25s ease-out;
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-slide-up: slide-up 0.25s ease-out;
+
+  @keyframes pop {
+    0% { transform: scale(0.8); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+.dark {
+  --color-bg: #0d1017;
+  --color-surface: #151a24;
+  --color-surface-2: #1c2230;
+  --color-border: #283042;
+  --color-text: #e8ebf3;
+  --color-muted: #99a2b8;
+  --color-primary: #7c83ff;
+  --color-primary-hover: #969cff;
+  --color-primary-soft: #1f2447;
+  --color-success: #4ade80;
+  --color-success-soft: #12301f;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #33270d;
+  --color-danger: #f87171;
+  --color-danger-soft: #3a1616;
+  /* On a dark surface "more" reads as brighter, so the ramp runs the other way. */
+  --color-heat-0: #1c2230;
+  --color-heat-1: #2c3070;
+  --color-heat-2: #474db5;
+  --color-heat-3: #7c83ff;
+  --color-heat-4: #c9ccff;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
