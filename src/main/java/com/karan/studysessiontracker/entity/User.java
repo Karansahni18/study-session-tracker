@@ -88,6 +88,14 @@ public class User {
     @Column(name = "codeforces_handle", length = 40)
     private String codeforcesHandle;
 
+    /** Study target per day, in minutes. Null means no daily goal. */
+    @Column(name = "daily_goal_minutes")
+    private Integer dailyGoalMinutes;
+
+    /** Study target per week (Monday to Sunday), in minutes. Null means no weekly goal. */
+    @Column(name = "weekly_goal_minutes")
+    private Integer weeklyGoalMinutes;
+
     /** E.164 phone number, used for SMS and WhatsApp once those channels are switched on. */
     @Column(length = 20)
     private String phone;

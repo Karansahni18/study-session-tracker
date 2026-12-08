@@ -8,6 +8,8 @@ import java.util.List;
  *
  * @param daily     minutes studied per day for the last 84 days (12 weeks), oldest first, days without study included
  * @param bySubject minutes per subject over the last 30 days, largest first
+ * @param dailyGoalMinutes  the user's daily target, or null if none is set
+ * @param weeklyGoalMinutes the user's weekly target (Monday to Sunday), or null if none is set
  */
 public record StatsResponse(
         int minutesToday,
@@ -16,7 +18,9 @@ public record StatsResponse(
         long totalSessions,
         int studyStreakDays,
         List<DayTotal> daily,
-        List<SubjectTotal> bySubject) {
+        List<SubjectTotal> bySubject,
+        Integer dailyGoalMinutes,
+        Integer weeklyGoalMinutes) {
 
     public record DayTotal(LocalDate date, int minutes) {
     }

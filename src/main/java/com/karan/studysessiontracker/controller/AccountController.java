@@ -1,6 +1,7 @@
 package com.karan.studysessiontracker.controller;
 
 import com.karan.studysessiontracker.dto.request.ChangePasswordRequest;
+import com.karan.studysessiontracker.dto.request.GoalsRequest;
 import com.karan.studysessiontracker.dto.request.NotificationPreferencesRequest;
 import com.karan.studysessiontracker.dto.request.SetEmailRequest;
 import com.karan.studysessiontracker.dto.request.UpdateProfileRequest;
@@ -72,6 +73,12 @@ public class AccountController {
     public ResponseEntity<UserResponse> updateProfile(@CurrentUser User user,
                                                       @Valid @RequestBody UpdateProfileRequest request) {
         return ResponseEntity.ok(UserResponse.from(accountService.updateProfile(user, request)));
+    }
+
+    @PutMapping("/goals")
+    public ResponseEntity<UserResponse> setGoals(@CurrentUser User user, @Valid @RequestBody GoalsRequest request) {
+        return ResponseEntity.ok(UserResponse.from(
+                accountService.setGoals(user, request.dailyMinutes(), request.weeklyMinutes())));
     }
 
     @PostMapping("/email")

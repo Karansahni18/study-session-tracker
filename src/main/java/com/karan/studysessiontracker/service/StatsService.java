@@ -79,6 +79,8 @@ public class StatsService {
                 sessionRepository.countByUser(user),
                 streak,
                 daily,
-                bySubject);
+                bySubject,
+                user.getDailyGoalMinutes(),
+                user.getWeeklyGoalMinutes());
     }
 }

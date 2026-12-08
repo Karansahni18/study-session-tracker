@@ -18,7 +18,9 @@ public record UserResponse(
         String timezone,
         boolean onboarded,
         boolean hasPassword,
-        Instant createdAt) {
+        Instant createdAt,
+        Integer dailyGoalMinutes,
+        Integer weeklyGoalMinutes) {
 
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -32,6 +34,8 @@ public record UserResponse(
                 user.getTimezone(),
                 user.isOnboarded(),
                 user.getPassword() != null,
-                user.getCreatedAt());
+                user.getCreatedAt(),
+                user.getDailyGoalMinutes(),
+                user.getWeeklyGoalMinutes());
     }
 }

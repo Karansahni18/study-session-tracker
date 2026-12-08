@@ -61,6 +61,18 @@ public class AccountService {
         return userRepository.save(user);
     }
 
+    /** Sets or clears the study targets. A weekly goal smaller than the daily one would be met by a single day, so it is refused. */
+    @Transactional
+    public User setGoals(User current, Integer dailyMinutes, Integer weeklyMinutes) {
+        if (dailyMinutes != null && weeklyMinutes != null && weeklyMinutes < dailyMinutes) {
+            throw new BadRequestException("The weekly goal cannot be smaller than the daily goal");
+        }
+        User user = reload(current);
+        user.setDailyGoalMinutes(dailyMinutes);
+        user.setWeeklyGoalMinutes(weeklyMinutes);
+        return userRepository.save(user);
+    }
+
     /** Sets or replaces the email address. The new address starts unverified and a confirmation link is sent to it. */
     @Transactional
     public User setEmail(User current, String newEmail, String currentPassword, ClientInfo client) {
