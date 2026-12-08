@@ -11,7 +11,28 @@ public record AppProperties(
         @DefaultValue Security security,
         @DefaultValue Mail mail,
         @DefaultValue OAuth oauth,
-        @DefaultValue Ai ai) {
+        @DefaultValue Ai ai,
+        @DefaultValue Judge judge) {
+
+    /**
+     * The Judge0 sandbox that runs Code Lab submissions. The ids are Judge0's own language numbers;
+     * they differ between Judge0 versions, so they are settings rather than constants.
+     *
+     * @param url   the general instance; empty switches code running off
+     * @param mlUrl the "Extra CE" instance, whose Python has NumPy; used for machine-learning problems
+     */
+    public record Judge(
+            @DefaultValue("https://ce.judge0.com") String url,
+            @DefaultValue("https://extra-ce.judge0.com") String mlUrl,
+            @DefaultValue("") String apiKey,
+            @DefaultValue("100") int pythonId,
+            @DefaultValue("91") int javaId,
+            @DefaultValue("105") int cppId,
+            @DefaultValue("102") int javascriptId,
+            @DefaultValue("103") int cId,
+            @DefaultValue("107") int goId,
+            @DefaultValue("31") int pythonMlId) {
+    }
 
     /**
      * @param baseUrl           an OpenAI-compatible endpoint, without the trailing "/chat/completions"

@@ -84,6 +84,10 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** The user's handle on codeforces.com, used to show which of its problems they have solved. */
+    @Column(name = "codeforces_handle", length = 40)
+    private String codeforcesHandle;
+
     /** E.164 phone number, used for SMS and WhatsApp once those channels are switched on. */
     @Column(length = 20)
     private String phone;
