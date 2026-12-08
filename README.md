@@ -11,6 +11,7 @@ A study platform: a Spring Boot API with a React web app. Users sign up (email a
 - **Reminders:** a task that passes its due time unticked triggers one reminder per channel per day, outside the user's quiet hours. Email and in-app work now; SMS and WhatsApp are built as channels but switched off.
 - **AI tutor:** chat about any subject and topic with replies streamed as they are written (Markdown, maths and code rendered), and generated multiple-choice practice sets that are marked with an explanation per answer. Works with any OpenAI-compatible service; the default is Google Gemini's free tier. Each user has a daily allowance.
 - **Code Lab** (developer accounts): a built-in code editor with Python, Java, C++, JavaScript, C and Go, plus Python with NumPy for machine-learning problems. Code runs in a Judge0 sandbox, never on the app's own server, and is judged against hidden tests. Ships with 14 starter problems; admins can add more through the API. Codeforces problems can be browsed by topic and rating with your solved ones ticked, and the AI tutor can give a hint on the problem you are working on.
+- **Study music:** a music button in the top bar plays Spotify's focus playlists (or any Spotify link) in an embedded player, and keeps playing as you move around the app. Users who connect a Spotify Premium account get a full in-site player with their own playlists.
 - **Dashboard:** minutes today and this week, study streak, a 14-day chart, a 12-week activity map, time per subject.
 - **Web app:** responsive, light and dark themes, onboarding (developer or non-developer).
 
@@ -75,6 +76,18 @@ The starter problems live in `src/main/resources/codelab/problems.json`, which i
 
 LeetCode, Deep-ML and TensorTonic have no public API, so the Code Lab links out to them. Codeforces has one, but it offers only problem lists and solve history, so its problems open on codeforces.com.
 
+### Connecting Spotify accounts
+
+The embedded player needs no setup. To let users connect their own accounts:
+
+1. Create an app at <https://developer.spotify.com/dashboard> and tick **Web API** and **Web Playback SDK**.
+2. Add the redirect URI `http://127.0.0.1:8080/api/spotify/callback` to it, exactly. Spotify does not accept `localhost`.
+3. Put the app's client ID and secret in `.env` as `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and restart the API.
+
+Limits set by Spotify, not by this app: the app's owner needs Spotify Premium; while the app is in development mode only accounts you add under its **User Management** (at most five) can connect; and full playback inside another site needs Premium for each listener. Everyone else gets the embedded player.
+
+The refresh token Spotify issues is stored encrypted (AES-256-GCM) and never leaves the server. The browser receives only access tokens that Spotify expires after about an hour.
+
 ### Accounts from before this version
 
 Older accounts have a username and password but no email. They sign in as before, their password hash is upgraded to Argon2id on that sign-in, and the app asks them to add an email address.
@@ -104,6 +117,7 @@ Interactive documentation: <http://localhost:8080/swagger-ui/index.html>.
 | Tasks | `GET`, `POST /api/tasks`; `PUT`, `DELETE /api/tasks/{id}`; `POST`, `DELETE /api/tasks/{id}/done`; `PUT /api/tasks/order` |
 | AI tutor | `GET /api/ai/status`; `GET`, `POST /api/ai/conversations`; `GET`, `DELETE /api/ai/conversations/{id}`; `POST /api/ai/conversations/{id}/messages` (server-sent events); `GET`, `POST /api/ai/practice`; `GET /api/ai/practice/{id}`; `POST /api/ai/practice/{id}/submit` |
 | Code Lab | `GET /api/code/problems`, `progress`; `GET /api/code/problems/{slug}`; `POST /api/code/run`; `POST /api/code/problems/{slug}/run`, `submit`; `GET /api/code/problems/{slug}/submissions`; `GET /api/code/codeforces/problems`; `PUT /api/code/codeforces/handle` |
+| Spotify | `GET /api/spotify/status`, `connect`, `token`; `DELETE /api/spotify`; `GET /api/spotify/callback` (public, where Spotify redirects) |
 | Dashboard | `GET /api/stats/summary`; `GET /api/notifications`, `POST /api/notifications/{id}/read`, `read-all` |
 | Admin | `GET /api/admin/stats`, `users`, `audit`; `PATCH /api/admin/users/{id}/status`; `POST /api/admin/users/{id}/logout` |
 | Admin (problems) | `POST /api/admin/problems`; `PUT`, `DELETE /api/admin/problems/{id}` |
@@ -123,7 +137,7 @@ src/main/java/com/karan/studysessiontracker/
   repository/    Spring Data repositories
   security/      filter chain, JWT, refresh cookie, rate limiting, role policy, oauth/
   service/       business logic; notification/ holds the reminder channels
-  integration/   clients for outside services (ai/, judge/, codeforces/)
+  integration/   clients for outside services (ai/, judge/, codeforces/, spotify/)
 src/main/resources/db/migration/   Flyway SQL migrations
 frontend/src/
   lib/           API client, auth state, types
@@ -149,10 +163,10 @@ Add a new file `src/main/resources/db/migration/V<next>__<description>.sql`. Nev
 
 ## Known limitations
 
-- Rate limits and the OAuth sign-in state are held in memory, which is correct for one server only.
+- Rate limits, the OAuth and Spotify sign-in state and cached Spotify access tokens are held in memory, which is correct for one server only.
 - SMS, WhatsApp and phone-number sign-in need a paid provider and are not connected.
 - The web app has no automated tests yet.
 
 ## Planned
 
-Spotify playback, a focus timer, and Docker and deployment setup.
+A focus timer, study goals, and Docker and deployment setup.
