@@ -62,7 +62,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Claims claims = jwtUtil.parse(token);
             Long userId = Long.valueOf(claims.getSubject());
             Integer tokenVersion = claims.get(JwtUtil.CLAIM_TOKEN_VERSION, Integer.class);
-            if (tokenVersion == null) {
+            // Access tokens carry no type; anything typed (such as a two-factor challenge) is not one.
+            if (tokenVersion == null || claims.get(JwtUtil.CLAIM_TYPE) != null) {
                 return Optional.empty();
             }
             return userRepository.findById(userId)

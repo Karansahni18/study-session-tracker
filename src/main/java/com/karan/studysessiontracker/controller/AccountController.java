@@ -3,6 +3,7 @@ package com.karan.studysessiontracker.controller;
 import com.karan.studysessiontracker.dto.request.ChangePasswordRequest;
 import com.karan.studysessiontracker.dto.request.GoalsRequest;
 import com.karan.studysessiontracker.dto.request.NotificationPreferencesRequest;
+import com.karan.studysessiontracker.dto.request.SecurityRequests;
 import com.karan.studysessiontracker.dto.request.SetEmailRequest;
 import com.karan.studysessiontracker.dto.request.UpdateProfileRequest;
 import com.karan.studysessiontracker.dto.response.AuthResponse;
@@ -15,7 +16,10 @@ import com.karan.studysessiontracker.security.AppUserPrincipal;
 import com.karan.studysessiontracker.security.ClientInfo;
 import com.karan.studysessiontracker.security.CurrentUser;
 import com.karan.studysessiontracker.security.RefreshCookies;
+import com.karan.studysessiontracker.service.AccountDataService;
 import com.karan.studysessiontracker.service.AccountService;
+import com.karan.studysessiontracker.service.PhoneService;
+import com.karan.studysessiontracker.service.TwoFactorService;
 import com.karan.studysessiontracker.service.AuthService;
 import com.karan.studysessiontracker.service.NotificationService;
 import com.karan.studysessiontracker.service.RefreshTokenService;
@@ -37,6 +41,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /** The signed-in user's own profile, credentials and devices. */
 @RestController
@@ -49,14 +54,23 @@ public class AccountController {
     private final VerificationService verificationService;
     private final RefreshCookies refreshCookies;
     private final NotificationService notificationService;
+    private final TwoFactorService twoFactorService;
+    private final PhoneService phoneService;
+    private final AccountDataService accountDataService;
 
     public AccountController(AccountService accountService,
                              AuthService authService,
                              RefreshTokenService refreshTokenService,
                              VerificationService verificationService,
                              RefreshCookies refreshCookies,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             TwoFactorService twoFactorService,
+                             PhoneService phoneService,
+                             AccountDataService accountDataService) {
         this.notificationService = notificationService;
+        this.twoFactorService = twoFactorService;
+        this.phoneService = phoneService;
+        this.accountDataService = accountDataService;
         this.accountService = accountService;
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
@@ -117,6 +131,61 @@ public class AccountController {
     public ResponseEntity<NotificationPreferencesResponse> updateNotificationPreferences(
             @CurrentUser User user, @Valid @RequestBody NotificationPreferencesRequest request) {
         return ResponseEntity.ok(notificationService.updatePreferences(user, request));
+    }
+
+    @GetMapping("/2fa")
+    public ResponseEntity<TwoFactorService.Status> twoFactorStatus(@CurrentUser User user) {
+        return ResponseEntity.ok(twoFactorService.status(user));
+    }
+
+    /** Step 1 of turning two-factor sign-in on: returns the secret for the authenticator app. */
+    @PostMapping("/2fa/setup")
+    public ResponseEntity<TwoFactorService.Setup> twoFactorSetup(@CurrentUser User user) {
+        return ResponseEntity.ok(twoFactorService.beginSetup(user));
+    }
+
+    /** Step 2: confirms a code from the app and returns the recovery codes, which are shown only this once. */
+    @PostMapping("/2fa/enable")
+    public ResponseEntity<Map<String, List<String>>> twoFactorEnable(@CurrentUser User user,
+                                                                     @Valid @RequestBody SecurityRequests.Code request,
+                                                                     HttpServletRequest http) {
+        return ResponseEntity.ok(Map.of("recoveryCodes", twoFactorService.enable(user, request.code(), ClientInfo.from(http))));
+    }
+
+    @PostMapping("/2fa/disable")
+    public ResponseEntity<Void> twoFactorDisable(@CurrentUser User user, @Valid @RequestBody SecurityRequests.Code request,
+                                                 HttpServletRequest http) {
+        twoFactorService.disable(user, request.code(), ClientInfo.from(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Saves the number and texts a code to it. Reminders go to a number only after it is confirmed. */
+    @PostMapping("/phone")
+    public ResponseEntity<MessageResponse> setPhone(@CurrentUser User user, @Valid @RequestBody SecurityRequests.Phone request) {
+        phoneService.startVerification(user, request.phone());
+        return ResponseEntity.ok(new MessageResponse("A code has been sent to " + request.phone()));
+    }
+
+    @PostMapping("/phone/verify")
+    public ResponseEntity<UserResponse> verifyPhone(@CurrentUser User user, @Valid @RequestBody SecurityRequests.Code request) {
+        return ResponseEntity.ok(UserResponse.from(phoneService.confirmVerification(user, request.code())));
+    }
+
+    /** Everything the user has stored, as a JSON file to download. */
+    @GetMapping("/export")
+    public ResponseEntity<Map<String, Object>> export(@CurrentUser User user) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"study-session-tracker-export.json\"")
+                .body(accountDataService.export(user));
+    }
+
+    /** Permanently deletes the account and all its data. */
+    @PostMapping("/delete")
+    public ResponseEntity<Void> deleteAccount(@CurrentUser User user, @RequestBody SecurityRequests.DeleteAccount request,
+                                              HttpServletRequest http, HttpServletResponse response) {
+        accountDataService.deleteOwnAccount(user, request.currentPassword(), ClientInfo.from(http));
+        refreshCookies.clear(response);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/sessions")

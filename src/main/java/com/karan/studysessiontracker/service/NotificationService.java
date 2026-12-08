@@ -109,7 +109,12 @@ public class NotificationService {
         user.setNotifyWhatsapp(request.whatsapp());
         user.setQuietStart(request.quietStart());
         user.setQuietEnd(request.quietEnd());
-        user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone());
+        String phone = request.phone() == null || request.phone().isBlank() ? null : request.phone();
+        if (phone == null || !phone.equals(user.getPhone())) {
+            // A new number has not been proved to be the user's yet; it is confirmed with a texted code.
+            user.setPhoneVerified(false);
+        }
+        user.setPhone(phone);
 
         return preferences(userRepository.save(user));
     }

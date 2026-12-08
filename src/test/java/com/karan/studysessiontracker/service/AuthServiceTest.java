@@ -60,6 +60,9 @@ class AuthServiceTest {
     private VerificationService verificationService;
 
     @Mock
+    private TwoFactorService twoFactorService;
+
+    @Mock
     private AuditService auditService;
 
     private AuthService authService;
@@ -68,7 +71,7 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(userRepository, passwordEncoder, new PasswordPolicy(),
                 authenticationManager, jwtUtil, refreshTokenService, loginAttemptService,
-                verificationService, auditService);
+                verificationService, twoFactorService, auditService);
     }
 
     @Test

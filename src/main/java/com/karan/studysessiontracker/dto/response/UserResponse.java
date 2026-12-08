@@ -20,7 +20,10 @@ public record UserResponse(
         boolean hasPassword,
         Instant createdAt,
         Integer dailyGoalMinutes,
-        Integer weeklyGoalMinutes) {
+        Integer weeklyGoalMinutes,
+        String phone,
+        boolean phoneVerified,
+        boolean twoFactorEnabled) {
 
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -36,6 +39,9 @@ public record UserResponse(
                 user.getPassword() != null,
                 user.getCreatedAt(),
                 user.getDailyGoalMinutes(),
-                user.getWeeklyGoalMinutes());
+                user.getWeeklyGoalMinutes(),
+                user.getPhone(),
+                user.isPhoneVerified(),
+                user.isTotpEnabled());
     }
 }

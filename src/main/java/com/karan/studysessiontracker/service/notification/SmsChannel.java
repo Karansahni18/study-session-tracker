@@ -1,17 +1,23 @@
 package com.karan.studysessiontracker.service.notification;
 
 import com.karan.studysessiontracker.entity.User;
+import com.karan.studysessiontracker.integration.twilio.TwilioClient;
 import org.springframework.stereotype.Component;
 
 /**
- * SMS text messages. Not connected yet: sending needs a paid provider account (Twilio), which is a later phase.
- * The channel already exists so preferences, the send log and the reminder job need no changes
- * when it is switched on; only {@link #isAvailable()} and {@link #send} change.
+ * SMS text messages, sent through Twilio. Switched off until the server has Twilio credentials and a sender
+ * for this channel, and only ever sent to a phone number its owner has confirmed with a code.
  */
 @Component
 public class SmsChannel implements NotificationChannel {
 
     public static final String ID = "SMS";
+
+    private final TwilioClient twilio;
+
+    public SmsChannel(TwilioClient twilio) {
+        this.twilio = twilio;
+    }
 
     @Override
     public String id() {
@@ -20,16 +26,16 @@ public class SmsChannel implements NotificationChannel {
 
     @Override
     public boolean isAvailable() {
-        return false;
+        return twilio.canSendSms();
     }
 
     @Override
     public boolean wantedBy(User user) {
-        return user.isNotifySms() && user.getPhone() != null;
+        return user.isNotifySms() && user.getPhone() != null && user.isPhoneVerified();
     }
 
     @Override
     public void send(User user, ReminderMessage message) {
-        throw new UnsupportedOperationException("SMS is not configured on this server");
+        twilio.sendSms(user.getPhone(), message.title() + "\n" + message.body());
     }
 }

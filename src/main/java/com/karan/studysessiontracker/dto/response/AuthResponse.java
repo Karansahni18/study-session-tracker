@@ -17,5 +17,13 @@ public class AuthResponse {
     /** Seconds until the access token expires. */
     private long expiresIn;
     private UserResponse user;
+    /** True when the password was right but the account also needs an authenticator code; token and user are then null. */
+    private boolean twoFactorRequired;
+    /** Sent back to /api/auth/2fa together with the code. Valid for five minutes. */
+    private String challenge;
+
+    public static AuthResponse challenge(String username, String challenge) {
+        return new AuthResponse(null, username, 0, null, true, challenge);
+    }
     
 }

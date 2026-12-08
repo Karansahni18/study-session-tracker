@@ -21,6 +21,9 @@ public class JwtUtil {
     public static final String CLAIM_TOKEN_VERSION = "ver";
     public static final String CLAIM_ROLE = "role";
     public static final String CLAIM_USERNAME = "usr";
+    public static final String CLAIM_TYPE = "typ";
+    public static final String TYPE_TWO_FACTOR = "2fa";
+    static final Duration CHALLENGE_LIFETIME = Duration.ofMinutes(5);
     public static final String CLAIM_SESSION_ID = "sid";
 
     private final SecretKey signingKey;
@@ -49,6 +52,34 @@ public class JwtUtil {
                 .expiration(new Date(now.getTime() + accessTokenLifetime.toMillis()))
                 .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
+    }
+
+    /**
+     * A five-minute token that only says "this user's password was correct; a second factor is still owed".
+     * It is not an access token: it has a type claim the request filter refuses, and no token version.
+     */
+    public String generateChallengeToken(User user) {
+        Date now = new Date();
+        return Jwts.builder()
+                .issuer(ISSUER)
+                .subject(String.valueOf(user.getId()))
+                .claim(CLAIM_TYPE, TYPE_TWO_FACTOR)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + CHALLENGE_LIFETIME.toMillis()))
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    /**
+     * @return the user id a valid two-factor challenge was issued for
+     * @throws io.jsonwebtoken.JwtException if the token is not a valid, unexpired challenge
+     */
+    public Long parseChallenge(String token) {
+        Claims claims = parse(token);
+        if (!TYPE_TWO_FACTOR.equals(claims.get(CLAIM_TYPE, String.class))) {
+            throw new io.jsonwebtoken.JwtException("Not a two-factor challenge");
+        }
+        return Long.valueOf(claims.getSubject());
     }
 
     public long accessTokenLifetimeSeconds() {

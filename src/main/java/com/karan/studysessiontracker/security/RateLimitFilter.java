@@ -34,6 +34,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("/api/auth/reset-password", 10, Duration.ofHours(1)),
             new Rule("/api/auth/verify-email", 20, Duration.ofHours(1)),
             new Rule("/api/auth/refresh", 60, Duration.ofMinutes(1)),
+            new Rule("/api/auth/2fa", 10, Duration.ofMinutes(1)),
+            new Rule("/api/auth/phone/request", 5, Duration.ofHours(1)),
+            new Rule("/api/auth/phone/verify", 10, Duration.ofMinutes(1)),
+            new Rule("/api/account/phone", 5, Duration.ofHours(1)),
+            new Rule("/api/account/phone/verify", 10, Duration.ofMinutes(1)),
+            new Rule("/api/account/2fa/enable", 10, Duration.ofMinutes(1)),
+            new Rule("/api/account/2fa/disable", 10, Duration.ofMinutes(1)),
             new Rule("/api/account/resend-verification", 3, Duration.ofHours(1)),
             new Rule("/api/account/email", 5, Duration.ofHours(1)),
             new Rule("/api/account/password", 10, Duration.ofHours(1)));

@@ -14,7 +14,22 @@ public record AppProperties(
         @DefaultValue Ai ai,
         @DefaultValue Judge judge,
         @DefaultValue Spotify spotify,
-        @DefaultValue("") String encryptionKey) {
+        @DefaultValue("") String encryptionKey,
+        @DefaultValue Twilio twilio) {
+
+    /**
+     * Twilio credentials for SMS and WhatsApp. Empty values leave those channels switched off.
+     *
+     * @param smsFrom      a Twilio phone number that can send SMS, e.g. +15005550006
+     * @param whatsappFrom the WhatsApp sender, e.g. +14155238886 for Twilio's test sandbox
+     */
+    public record Twilio(
+            @DefaultValue("") String accountSid,
+            @DefaultValue("") String authToken,
+            @DefaultValue("") String smsFrom,
+            @DefaultValue("") String whatsappFrom,
+            @DefaultValue("https://api.twilio.com") String baseUrl) {
+    }
 
     /**
      * @param redirectUri where Spotify sends the browser after the user approves. It must be listed, exactly,

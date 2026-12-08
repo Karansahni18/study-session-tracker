@@ -96,6 +96,21 @@ public class User {
     @Column(name = "weekly_goal_minutes")
     private Integer weeklyGoalMinutes;
 
+    /** The authenticator-app secret, encrypted with TokenCipher. Present from set-up; only counts once totpEnabled is true. */
+    @Column(name = "totp_secret_encrypted", length = 300)
+    private String totpSecretEncrypted;
+
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled;
+
+    /** The 30-second time step of the last accepted code, so the same code cannot be used twice. */
+    @Column(name = "totp_last_step")
+    private Long totpLastStep;
+
+    /** True once the user has typed in a code sent to the phone number below. */
+    @Column(name = "phone_verified", nullable = false)
+    private boolean phoneVerified;
+
     /** E.164 phone number, used for SMS and WhatsApp once those channels are switched on. */
     @Column(length = 20)
     private String phone;
